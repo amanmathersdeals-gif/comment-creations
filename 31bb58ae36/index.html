@@ -1,0 +1,147 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>No Mistakes Pro</title>
+<style>
+:root{--ink:#17133D;--yellow:#FFC81A;--blue:#2440E6;--pink:#FF8FAB;--rule:#C9D8FF;--big:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:500 17px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;font-synthesis-weight:none;color:var(--ink);background:var(--blue);overflow-x:clip;-webkit-text-size-adjust:100%}
+main{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;background:var(--yellow)}.money,.stick{display:contents}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 20px 12px}
+h1,.badge,.val,text{font-family:var(--big);font-weight:900;white-space:nowrap}h1{font-size:clamp(17px,5.4vw,32px);letter-spacing:-.02em}
+.badge{background:var(--ink);color:#fff;font-size:clamp(14px,4vw,19px);padding:8px 14px;border-radius:99px}.tag{font-weight:700;padding:0 20px}
+.val{position:sticky;top:0;z-index:3;display:flex;align-items:baseline;gap:8px;padding:0 20px;background:var(--yellow);font-size:min(6.4vw,7vh);line-height:1.05}#num{font-size:min(18vw,20vh);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.chart{padding:6px 20px 12px}.chart svg{display:block;width:100%;height:auto;overflow:visible}.wig{animation:wig 1.4s ease-in-out infinite alternate}.busy .wig{animation-duration:.1s}
+.desk{flex:1;display:flex;flex-direction:column;background:var(--blue);padding:32px 20px 0}
+.sheet{position:relative;flex:1 0 auto;display:flex;flex-direction:column;border-radius:8px;padding-top:20px;background:linear-gradient(90deg,transparent 46px,var(--pink) 46px 48px,transparent 48px) #fff}
+.sheet:not(.done):focus-within{outline:5px solid var(--yellow)}label{font-weight:700;font-size:16px;color:var(--blue);padding:0 112px 8px 60px}
+textarea{width:100%;border:0;border-radius:0 0 8px 8px;resize:none;outline:0;color:var(--ink);font:700 24px/38px system-ui,"Segoe UI",Roboto,sans-serif;padding:0 14px 0 60px;background:repeating-linear-gradient(transparent 0 36px,var(--rule) 36px 38px) local}
+#wish{flex:1 0 114px}#plain{height:200px;font-size:16px;line-height:24px;padding-top:12px;background:none}
+.line{display:block;position:relative;width:100%;min-height:50px;padding:12px 14px 12px 60px;text-align:left;font:inherit;line-height:1.35;color:var(--ink);background:none;border:0;border-top:2px solid var(--rule);overflow-wrap:anywhere;animation:ink .4s both}
+.check:before{content:"";position:absolute;left:11px;top:11px;width:25px;height:25px;border:3px solid var(--blue);border-radius:7px}
+.check:after{content:"";position:absolute;left:19px;top:14px;width:9px;height:16px;border:solid var(--blue);border-width:0 4px 4px 0;transform:rotate(45deg)}
+.check[aria-pressed=false]{color:#66648C;text-decoration:line-through}.check[aria-pressed=false]:after{display:none}
+.goal{font-weight:700;font-size:18px}.holy{font:900 25px/1.2 var(--big);padding-block:16px;background:var(--pink);border-color:var(--pink);border-radius:0 0 8px 8px}
+.eraser{position:absolute;right:-6px;top:-26px;width:clamp(104px,10vw,140px);z-index:2;pointer-events:none;animation:nod 1.8s ease-in-out infinite alternate}
+.rubbing .eraser{right:auto;top:30px;animation:slide .8s linear both,zig .13s ease-in-out infinite alternate}.rubbing #wish{animation:wipe .8s linear both}
+.bar{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:10px;margin:0 -20px;padding:14px 20px 16px;background:var(--blue)}#say{flex:0 0 100%;min-height:1.4em;color:#fff;font-weight:600;font-size:16px}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:4px solid var(--yellow);outline-offset:3px}.line:focus-visible{outline-color:var(--blue);outline-offset:-5px}
+.bar button{flex:1;min-height:66px;border:0;border-radius:16px;padding:0 8px;white-space:nowrap;color:var(--ink);font:900 17px var(--big);transition:transform .12s}.bar button:active,.bar button:disabled{transform:scale(.96)}
+#go{font-size:26px;background:linear-gradient(105deg,#F0597F 0 34px,var(--pink) 34px)}#copy{flex:2;font-size:22px;background:var(--yellow)}#again{color:#fff;background:#1529A8}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none}
+@keyframes wig{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}@keyframes nod{from{transform:rotate(-16deg)}to{transform:rotate(-7deg)}}@keyframes slide{from{left:0}to{left:84%}}
+@keyframes zig{from{transform:translate(-25%,-10px) rotate(-26deg)}to{transform:translate(-25%,60px) rotate(-6deg)}}@keyframes wipe{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(0 0 0 100%)}}@keyframes ink{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@media(min-width:860px){main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.money{display:block}.stick{position:sticky;top:0;display:flex;flex-direction:column;min-height:100vh;padding:40px 48px}
+header,.tag,.val,.chart{padding:0}.tag,.chart{margin-top:auto}.tag{font-size:20px}.val{position:static;display:block;font-size:4.4vw}#num{display:block;font-size:min(10.4vw,26vh);line-height:.95}
+.desk{padding:max(64px,13vh) 48px 0}.sheet,.bar{flex:none;width:100%;max-width:760px}.bar{margin:0;padding:18px 0 28px}#wish{flex-basis:190px;font-size:30px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head><body><main>
+<section class="money"><div class="stick">
+<header><h1>No Mistakes Pro</h1><p class="badge" id="badge">Mistakes: 0</p></header>
+<p class="tag">Pretend valuation</p><p class="val"><span id="num">$0</span> billion</p>
+<div class="chart"><svg id="chart" viewBox="0 0 600 270" aria-hidden="true">
+<path d="M24 256C220 256 335 252 384 206S434 150 446 118" fill="none" stroke="#DB9A00" stroke-width="12" stroke-linecap="round" stroke-dasharray="1 25"/>
+<circle cx="446" cy="118" r="14" fill="#fff"/><text x="420" y="98" text-anchor="end" font-size="28" fill="#17133D">$2,000 billion</text>
+<path id="line" d="M24 256C220 256 335 252 384 206S434 150 446 118" fill="none" stroke="#17133D" stroke-width="16" stroke-linecap="round" stroke-dasharray="900" stroke-dashoffset="900"/>
+<g id="pencil" transform="translate(24 256)"><g class="wig"><g transform="rotate(-35)"><path d="M0 0 42-19V19z" fill="#FFF3DC"/><path d="M0 0 15-7V7z" fill="#17133D"/><path d="M42-19h92v38H42z" fill="#2440E6"/><path d="M42-6h92V6H42z" fill="#6A80FF"/><path d="M134-19h12v38h-12z" fill="#fff"/><path d="M146-19h12a12 12 0 0 1 12 12V7a12 12 0 0 1-12 12h-12z" fill="#FF8FAB"/></g></g></g>
+</svg></div></div></section>
+<section class="desk"><div class="sheet" id="sheet">
+<label for="wish" id="lab">Your prompt</label>
+<textarea id="wish" rows="3" maxlength="300" spellcheck="false" enterkeyhint="go">Make me a 2000 billion dollar saas</textarea>
+<div id="clean"></div><textarea id="plain" readonly hidden aria-label="Clean prompt as plain text"></textarea>
+<svg class="eraser" id="rub" viewBox="0 0 120 70" aria-hidden="true"><rect x="2" y="8" width="112" height="54" rx="14" fill="#FF8FAB"/><path d="M46 3h62a8 8 0 0 1 8 8v48a8 8 0 0 1-8 8H46z" fill="#17133D"/><path d="M54 3h7v64h-7z" fill="#FFC81A"/><text x="89" y="49" text-anchor="middle" font-size="40" fill="#fff">0</text></svg>
+</div><div class="bar" id="bar">
+<p id="say" role="status">Swap in your own idea, or fix this one.</p>
+<button id="go" type="button">Remove mistakes</button><button id="copy" type="button" hidden>Copy prompt</button><button id="again" type="button" hidden>Start over</button>
+</div></section></main><canvas id="fx" aria-hidden="true"></canvas>
+<script>
+const $=id=>document.getElementById(id),rnd=Math.random,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MAX=2000,STEP=calm?0:300,SACRED='Make no mistakes.',line=$('line'),L=line.getTotalLength(),cx=$('fx').getContext('2d');
+let parts=[],bits=[],shown=0,target=0,won=false,rubbing=false,raf=0,last=0;
+const ASK=/^(?:what|why|how|who|which|where|is|are|does|should|can)\b/i; // KINDS: pattern, line for the goal, four checks. Earliest match wins.
+const KINDS=[[ASK,'Give me the short answer first.','Say what you are assuming.','Explain the reason in plain words.','Give one example.','Tell me if you are not sure.'],
+[/\b(?:fix|bugs?|errors?|debug|broken)\b/i,'Find the cause before changing anything.','Show how to reproduce the problem.','Change as little as possible.','Explain the fix in plain words.','Prove it with a test that failed before.'],
+[/\b(?:games?|quiz|puzzle)\b/i,'It should be fun within five seconds.','Explain the rules in one line on screen.','Work with both touch and keyboard.','Show the score and a clear win or lose moment.','Restart with one tap.'],
+[/\b(?:web ?sites?|sites?|landing|pages?|portfolio|shop|store)\b/i,'A visitor should get it within five seconds.','Say what it is and who it is for at the top.','Give it one clear main button.','Make it work on phones and laptops.','Use placeholders for facts I have not given you.'],
+[/\b(?:saas|apps?|tools?|dashboards?|software|platform|startup|bots?|extension|business|company)\b/i,'Start with one screen that does one job well.','Say who it is for and what problem it solves.','Build the main feature first. Every button works.','Handle empty, loading and error states.','Test it on a phone and list what is unfinished.'],
+[/\b(?:essay|emails?|story|poem|song|captions?|posts?|blog|letter|speech|bio|article|book|message)\b/i,'Use plain words that sound like me.','Ask me who will read it if that is unclear.','Put the main point in the first two lines.','Cut anything that repeats.','Flag any fact you are unsure about.'],
+[/\b(?:logo|images?|pictures?|photo|poster|draw|drawing|icon|painting|flyer|banner)\b/i,'Build it around one strong idea.','Use three colours at most.','Keep it readable at thumbnail size.','Leave clear space around the main shape.','Explain the idea in one sentence.'],
+[/\b(?:plan|trip|schedule|workout|recipe|meals?|budget|study|learn|routine|diet|exam|party|wedding)\b/i,'Make it something I can start today.','Ask about my time, budget and limits first.','Break it into small steps, in order.','Say how long each step takes.','Add a backup for when a step goes wrong.'],
+[/$/,'Keep the first version small and finished.','Tell me in one line what you think I want.','Ask about anything important that is missing.','Do the most useful part first.','Check the result against the goal at the end.']];
+const WORDS={__proto__:null,saas:'SaaS',ai:'AI',api:'API',html:'HTML',css:'CSS',claude:'Claude',iphone:'iPhone',i:'I',im:"I'm","i'm":"I'm","i'd":"I'd","i'll":"I'll","i've":"I've",u:'you',ur:'your',pls:'please',plz:'please',teh:'the',thier:'their',dont:"don't",cant:"can't",wont:"won't",wanna:'want to',gonna:'going to',alot:'a lot',recieve:'receive',seperate:'separate',definately:'definitely',buisness:'business',becuase:'because',wierd:'weird',beatiful:'beautiful',tommorow:'tomorrow'};
+const word=s=>s.replace(/^(\W*)([a-z']+)(\W*)$/i,(m,a,w,b)=>{const f=WORDS[w.toLowerCase()];return f?a+(/[A-Z]/.test(f)||w[0]>'Z'?f:f[0].toUpperCase()+f.slice(1))+b:m});
+const pick=t=>KINDS.map(k=>[t.search(k[0]),k]).filter(m=>m[0]>=0).sort((a,b)=>a[0]-b[0])[0][1];
+const say=t=>{$('say').textContent=t},sum=()=>{target=parts.reduce((s,p)=>s+(p.on?p.worth:0),0);wake()};
+const drop=(x,y,vx,vy,s,c,zero)=>bits.push({x,y,vx,vy,s,c,zero,a:rnd()*6,spin:(rnd()-.5)*9});
+const follow=el=>{const over=el.getBoundingClientRect().bottom+14-innerHeight+$('bar').offsetHeight;if(over>0)scrollBy({top:over,behavior:calm?'auto':'smooth'})};
+function tidy(t){
+  t=t.replace(/[\u2018\u2019]/g,"'").replace(/\s+/g,' ').trim();if(t===t.toUpperCase()&&/[A-Z]{4}/.test(t))t=t.toLowerCase();
+  const english=/\b(?:make|the|build|create|my|want|need|write|with|how|what|this|that|saas)\b/i.test(t);
+  t=t.replace(/[\s,;]*\b(?:(?:and|but|also|please|then) )?(?:make sure (?:that )?(?:you |to )?)?make no mistakes?\b[\s.,;!]*/gi,'. ').replace(/\s*\.(?:\s*\.)*(?:\s+|$)/g,'. ')
+    .replace(/^[\s.,;:!]+/,'').replace(/^(?:hey|hi|hello|yo|ok|okay)[\s,!]+/i,'').replace(/^claude[\s,:!]+/i,'').replace(/^(?:(?:can|could|would|will) (?:you|u) |i (?:want|need) (?:you to )?)/i,'')
+    .replace(/^(?:please|pls|plz)[\s,]+/i,'').replace(/(^|[a-z]{3}[.!?] )([a-z])/gi,(m,a,b)=>a+b.toUpperCase());
+  if(english)t=t.split(' ').map(word).join(' ');
+  t=t.replace(/\b\d{4,}(?= (?:billion|million|trillion|dollars?|users)\b)/gi,n=>n.replace(/\B(?=(\d{3})+$)/g,',')).replace(/[\s.,;:!?]+$/,'');
+  return t&&t+(ASK.test(t)?'?':'.');
+}
+function run(){
+  const goal=tidy($('wish').value);if($('go').disabled)return;
+  if(!goal){say('Nothing to fix yet. Type an idea first.');return $('wish').focus()}
+  $('go').disabled=true;$('wish').blur();say('Rubbing out the vague bits.');size();
+  rubbing=!calm;$('sheet').classList.toggle('rubbing',rubbing);wake();setTimeout(write,calm?0:800,goal);
+}
+function write(goal){
+  const k=pick(goal);rubbing=false;$('sheet').className='sheet done';$('wish').hidden=true;$('lab').textContent='Clean prompt';
+  parts=[['goal',`Goal: ${goal} ${k[1]}`,400],...k.slice(2).map(t=>['check',t,300]),['holy',SACRED,400]].map(([kind,text,worth],i)=>{
+    const el=document.createElement(kind==='goal'?'p':'button'),p={kind,text,worth,on:false};
+    el.className='line '+kind;el.textContent=text;el.style.animationDelay=i*STEP+'ms';
+    if(kind!=='goal'){el.type='button';el.onclick=()=>tap(p,el)}if(kind==='check')el.setAttribute('aria-pressed','true');
+    $('clean').append(el);setTimeout(()=>{p.on=true;sum();follow(el)},i*STEP+120);return p;
+  });
+  setTimeout(()=>{$('go').hidden=true;$('copy').hidden=$('again').hidden=false;$('copy').focus({preventScroll:true})},6*STEP+130);
+}
+function tap(p,el){
+  if(p.kind==='holy'){if(!calm)el.animate([{transform:'translateX(-9px)'},{transform:'translateX(9px)'},{transform:'none'}],{duration:100,iterations:4});return say('That line stays. It is load-bearing.')}
+  p.on=!p.on;el.setAttribute('aria-pressed',p.on);sum();say(p.on?'Back in the prompt.':'Left out. Tap again to put it back.');
+}
+async function copy(){
+  const c=parts.filter(p=>p.kind==='check'&&p.on).map(p=>'- '+p.text),box=$('plain');let ok=false;
+  box.value=[parts[0].text,c.length?'Checklist:\n'+c.join('\n'):'',SACRED].filter(Boolean).join('\n\n');
+  box.hidden=false;box.focus({preventScroll:true});box.select();try{ok=document.execCommand('copy')}catch(e){}
+  if(!ok)try{await navigator.clipboard.writeText(box.value);ok=true}catch(e){}
+  if(ok){box.hidden=true;$('copy').focus({preventScroll:true})}else follow(box);say(ok?'Copied. Paste it into Claude.':'Copying is blocked here. Hold the text above to copy it.');
+}
+function reset(){
+  $('sheet').className='sheet';$('lab').textContent='Your prompt';$('clean').textContent='';$('wish').hidden=$('go').hidden=$('go').disabled=false;$('plain').hidden=$('copy').hidden=$('again').hidden=true;
+  parts=[];sum();say('Type a new idea, then tap.');scrollTo({top:0,behavior:calm?'auto':'smooth'});$('wish').focus({preventScroll:true});$('wish').select();
+}
+function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
+function frame(now){
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000)),gap=target-shown;last=now;
+  shown=calm||Math.abs(gap)<1?target:shown+gap*(1-Math.exp(-dt*7));
+  const at=line.getPointAtLength(L*shown/MAX);$('num').textContent='$'+Math.round(shown).toLocaleString('en-US');
+  line.style.strokeDashoffset=900-L*shown/MAX;$('pencil').setAttribute('transform',`translate(${at.x} ${at.y})`);$('chart').classList.toggle('busy',shown!==target);
+  if(shown<MAX)won=false;else if(!won){won=true;party()}
+  if(rubbing){const r=$('rub').getBoundingClientRect();drop(r.left+r.width/2,r.bottom-14,(rnd()-.5)*320,-rnd()*220,7+rnd()*7,'#F0597F')}
+  raf=draw(dt)||rubbing||shown!==target?requestAnimationFrame(frame):0;
+}
+function size(){const d=Math.min(2,devicePixelRatio||1);$('fx').width=innerWidth*d;$('fx').height=innerHeight*d;cx.setTransform(d,0,0,d,0,0);cx.textAlign='center'}
+function party(){
+  say('0 mistakes. Tap a line to leave it out.');if(calm)return;size();$('badge').animate([{transform:'none'},{transform:'scale(1.25) rotate(-7deg)'},{transform:'none'}],500);
+  const W=innerWidth,H=innerHeight,C=['#FF8FAB','#fff','#FFC81A','#17133D','#6A80FF'];
+  for(let i=0;i<200;i++){const s=i%2?1:-1;drop(s>0?-10:W+10,H*(.75+rnd()*.25),s*W*(.05+rnd()*.5),-H*(.6+rnd()*.9),12+rnd()*16,C[i%5],i%3===0)}
+}
+function draw(dt){
+  if(!bits.length)return false;cx.clearRect(0,0,1e4,1e4);bits=bits.filter(b=>b.y<innerHeight+60);
+  for(const b of bits){
+    b.vy+=innerHeight*1.3*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.a+=b.spin*dt;cx.save();cx.translate(b.x,b.y);cx.rotate(b.a);cx.fillStyle=b.c;
+    if(b.zero){cx.font=`900 ${b.s*1.6}px system-ui,sans-serif`;cx.fillText('0',0,0)}else{cx.scale(1,Math.cos(b.a*2));cx.fillRect(-b.s/2,-b.s/4,b.s,b.s/2)}cx.restore();
+  }return bits.length>0;
+}
+$('go').onclick=run;$('copy').onclick=copy;$('again').onclick=reset;
+$('wish').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();run()}};wake();
+</script>
+</body></html>
