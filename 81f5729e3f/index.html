@@ -1,0 +1,145 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en-IN"><head><meta charset="utf-8"><title>Chai Paan Khata</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b5a33">
+<!-- Saving uses localStorage inside try/catch. If it is blocked, the app still works and says it is not saving. -->
+<style>
+:root{color-scheme:light;--ink:#10261a;--paan:#0b5a33;--deep:#06381f;--haldi:#ffc42b;--rani:#d3145c;--mint:#e2f0e1;--big:"Avenir Next Condensed",Bahnschrift,"Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif}
+*{box-sizing:border-box;margin:0} [hidden],.msg:empty{display:none!important}
+body{background:var(--mint);color:var(--ink);font:17px/1.35 system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:var(--ink);border:0;border-radius:12px;min-height:48px}
+button{background:#fff;padding:8px 14px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+button:active{transform:scale(.94)} button:disabled{opacity:.45;cursor:default} :focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #2142e0}
+h1,h2,.num{font-family:var(--big);font-stretch:condensed;font-weight:800;line-height:1.05} h2{font-size:26px} small{font:600 14px/1.3 system-ui,sans-serif}
+header{background:var(--paan);color:#fff;overflow:hidden;font-weight:600} h1{font-size:26px;color:var(--haldi);margin-bottom:4px}
+.top{position:relative;max-width:1180px;margin:auto;padding:12px 16px 8px} .top>*{position:relative} .top p{max-width:70%}
+.top svg{position:absolute;right:-20px;bottom:0;width:clamp(190px,54vw,290px)} #bikri{font-size:clamp(40px,calc(108vw/var(--n,4)),80px);line-height:1;width:fit-content}
+.strip{display:grid;grid-template-columns:1fr 1fr;gap:16px;background:var(--deep);padding:6px max(16px,calc(50vw - 574px)) 7px;font-size:15px;line-height:1.25} .strip .num{font-size:29px} #inc{color:var(--haldi)} #due{color:#ffabc9}
+.steam path{animation:steam 2.6s ease-in-out infinite} .steam path:nth-child(2){animation-delay:-.9s} .steam path:nth-child(3){animation-delay:-1.7s} #glass{transform-box:fill-box;transform-origin:50% 100%}
+@keyframes steam{0%{transform:translateY(12px);opacity:0}45%{opacity:1}to{transform:translateY(-16px);opacity:0}} @keyframes drop{from{transform:translateY(-70px);opacity:0}}
+main{max-width:1180px;margin:auto;padding:10px 12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#ex{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff;border:3px dashed var(--rani);border-radius:14px;padding:3px 3px 3px 12px;font-size:15px;line-height:1.25} #ex button{background:var(--rani);color:#fff;flex:none;min-height:44px}
+#who,#items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(68px,auto);gap:8px}
+#who button,#items button{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:8px 10px;font-size:15px;line-height:1.15}
+.nm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere} .add{background:#ffffff8c} .add .num{font-size:34px}
+.cash{grid-row:span 2} .cash svg{width:56px} .cash .num{font-size:36px} .cash[aria-pressed=true],.y{background:var(--haldi)} .off .num{font-size:25px;color:var(--rani)} .off[aria-pressed=true],.off[aria-pressed=true] .num{background:var(--rani);color:#fff}
+#panel{background:var(--haldi);margin:0 -12px;padding:12px 12px 14px;scroll-margin:8px 0 88px;transition:background .2s} #panel.udh{background:var(--rani);color:#fff} #panel.ed{background:var(--ink);color:#fff}
+#head,#qty{display:flex;gap:8px;align-items:center} #head h2{flex:1;font-size:29px;min-width:0;overflow-wrap:anywhere} #head small,.nav small,#bills small{display:block}
+#qty{margin-top:8px;font-weight:700} #qty button{flex:1;padding:0;font-size:20px} #qty [aria-pressed=true]{background:var(--ink);color:#fff}
+#items{margin-top:8px} #items button{min-height:116px} #items svg{width:42px} #items .num{font-size:27px} #items i{position:absolute;right:8px;top:8px;background:var(--ink);color:#fff;font:700 13px/1 system-ui,sans-serif;padding:5px 7px;border-radius:8px}
+.foot{display:grid;gap:12px;align-items:start} .row{display:flex;flex-wrap:wrap;gap:8px} .row>*{flex:1 1 140px} .foot button{font-size:18px} #bills{background:var(--paan);color:#fff;flex-basis:100%;padding:14px}
+#safe{background:#fff;border-radius:16px;padding:16px;display:grid;gap:10px} #safe button,dialog button{background:var(--mint)} #safe.bad{background:var(--rani);color:#fff}
+.bar{position:fixed;inset:auto 0 0;z-index:5;background:var(--ink);color:#fff;font-weight:600;display:flex;gap:12px;align-items:center;justify-content:center;padding:8px 12px calc(8px + env(safe-area-inset-bottom))} .bar p{flex:1;max-width:520px;line-height:1.25;overflow-wrap:anywhere}
+#undo{background:var(--haldi);font-size:21px;min-height:60px;min-width:132px;display:flex;gap:8px;align-items:center;justify-content:center} #undo svg{width:24px}
+.fly{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:var(--ink);color:#fff;font:800 26px/1 var(--big);padding:8px 14px;border-radius:99px}
+dialog{border:0;padding:0;margin:0 auto auto;width:100%;max-width:560px;max-height:100%;border-radius:0 0 20px 20px;background:#fff;color:var(--ink);overflow:auto} dialog[open]{animation:drop .22s ease-out} dialog::backdrop{background:#06281bcc}
+dialog>*{display:grid;gap:12px;padding:18px} .nav{position:sticky;top:0;z-index:1;background:#fff;display:flex;gap:6px;align-items:center;padding:6px 0} .nav h2{flex:1;font-size:22px}
+label{display:grid;gap:4px;font-weight:700} input{width:100%;border:3px solid var(--ink);background:#fff;padding:8px 12px;font-size:22px} .go{background:var(--paan);color:#fff} .msg{background:var(--haldi);padding:10px 12px;border-radius:10px;font-weight:700}
+pre{background:var(--mint);border-radius:12px;padding:14px;font:15px/1.5 ui-monospace,Consolas,"Roboto Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere} ul{padding:0;list-style:none} li{display:flex;gap:10px;align-items:center;padding:4px 0} li span{flex:1} li button{min-width:64px}
+@media(min-width:620px){#items{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}}
+@media(min-width:860px){main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start} #ex,.foot{grid-column:1/-1} #panel{margin:0;border-radius:20px;padding:18px} .foot{grid-template-columns:1fr 1fr} #bikri{font-size:120px} dialog{margin:auto;border-radius:20px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body ontouchstart="">
+<header><div class="top"><svg viewBox="0 0 240 240" aria-hidden="true" fill="none" stroke-linecap="round"><g transform="rotate(14 120 120)"><path fill="#1c8b4d" d="M120 52C100 6 28 8 16 66 4 128 64 184 120 228 176 184 236 128 224 66 212 8 140 6 120 52z"/><path stroke="#0b5a33" stroke-width="5" d="M120 52V214M120 100C94 96 62 84 40 60M120 100c26-4 58-16 80-40M120 148c-30-4-62-20-84-44M120 148c30-4 62-20 84-44M120 188c-18-4-38-14-52-30M120 188c18-4 38-14 52-30"/></g>
+<g class="steam" stroke="#fff" stroke-width="6"><path d="M139 100c-11-14 11-22 0-38"/><path d="M157 96c-11-14 11-22 0-38"/><path d="M175 100c-11-14 11-22 0-38"/></g>
+<g id="glass"><path fill="#dff3e6" d="M112 116h90l-12 124h-66z"/><path fill="#c8702a" d="M117 144h80l-9 90h-62z"/><ellipse cx="157" cy="144" rx="40" ry="7" fill="#f0a95c"/><path stroke="#a4551a" stroke-width="5" d="M137 160l5 62M157 162v62M177 160l-5 62"/><path stroke="#fff" stroke-width="7" d="M112 116h90"/></g></svg>
+<h1>Chai Paan Khata</h1><p id="date"></p><p id="bikri" class="num"></p><p id="split"></p></div>
+<div class="strip"><p>Aaj ki income<br><b class="num" id="inc"></b> <small id="incs"></small></p><p>Udhaar baaki<br><b class="num" id="due"></b> <small id="dues"></small></p></div></header>
+<main><section id="ex"><p><b>EXAMPLE khata.</b> These offices, rates and entries are samples.</p><button data-a="clear">Clear examples</button></section>
+<section id="who" aria-label="Whose order"></section>
+<section id="panel"><div id="head"></div><div id="qty"></div><div id="items"></div></section>
+<section class="foot"><div class="row"><button id="bills" data-a="bills"></button><button id="chg" data-a="edit"></button></div>
+<div id="safe"><h2>Where is my khata saved?</h2><p id="note"></p><div class="row"><button data-a="backup">Download backup</button><button data-a="pick">Restore backup</button></div></div></section></main>
+<div class="bar"><p id="last" role="status"></p><button id="undo" data-a="undo"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5"><path d="M9 3L3 9l6 6M3 9h11a6 6 0 0 1 0 12H8"/></svg>Undo</button></div>
+<input type="file" id="file" accept=".json,application/json" hidden><dialog aria-labelledby="dt"></dialog>
+<script>
+const KEY='chai-paan-khata-1',$=s=>document.querySelector(s),dlg=$('dialog'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,
+ put=(id,t)=>{$('#'+id).textContent=t},say=t=>{dlg.querySelector('.msg').textContent=t},esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`),
+ rs=n=>'₹'+n.toLocaleString('en-IN'),sum=a=>a.reduce((t,e)=>t+e.p*e.q,0),many=n=>n+(n===1?' office':' offices'),
+ rupee=s=>/^0*[1-9]\d{0,5}$/.test(s=s.replace(/[₹,\s]/g,''))?+s:0,whole='Write whole rupees, like 10. No paise.',
+ day=(d=new Date)=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,0)).join('-'),back=n=>{const d=new Date;d.setDate(d.getDate()-n);return day(d)},
+ show=(k,o)=>new Date(k.slice(0,4),k.slice(5,7)-1,k.slice(8)||1).toLocaleDateString('en-IN',o),nice=k=>show(k,{day:'numeric',month:'short'}),mon=k=>show(k,{month:'long',year:'numeric'}),
+ int=(n,min)=>Number.isInteger(n)&&n>=min&&n<1e9,str=s=>typeof s==='string',good=s=>s.v===1&&str(s.shop)&&int(s.next,1)&&s.o.every(o=>int(o.i,1)&&o.i<s.next&&str(o.n))&&s.m.every(m=>str(m.n)&&(m.r===null||int(m.r,1)))&&
+  s.e.every(e=>/^\d{4}-\d\d-\d\d$/.test(e.d)&&(e.o===0||s.o.some(o=>o.i===e.o))&&/^[sj]$/.test(e.k)&&str(e.n)&&int(e.p,1)&&int(e.q,1)),
+ read=t=>{try{const s=JSON.parse(t);return good(s)?s:null}catch(e){return null}},svg=p=>`<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`,
+ I={chai:'<path fill="#cfe9d8" d="M10 6h28l-4 37H14z"/><path fill="#c8702a" d="M12 16h24l-2.5 24.5h-19z"/><path stroke="#95480f" stroke-width="2.5" d="M19 22l1 13M24 22v13M29 22l-1 13"/><path stroke="#10261a" stroke-width="3" d="M10 6h28"/>',
+ paan:'<path fill="#1c8b4d" d="M24 11C20 2 6 3 4 14 2 26 13 37 24 46 35 37 46 26 44 14 42 3 28 2 24 11z"/><path stroke="#0b5a33" stroke-width="2.5" d="M24 11v30M24 21C18 20 12 17 8 13M24 21c6-1 12-4 16-8M24 32c-6-1-12-5-16-10M24 32c6-1 12-5 16-10"/>',
+ cig:'<g transform="rotate(-22 24 30)"><path fill="#e58e2e" d="M1 26h14v9H1z"/><path fill="#dbe5de" d="M15 26h24v9H15z"/><path fill="#d3145c" d="M39 26h7v9h-7z"/></g><path stroke="#8fa899" stroke-width="3" d="M41 14c-5-4 4-6 0-11"/>',
+ samosa:'<path fill="#e39a35" d="M24 5c2 0 3 1 4 3l16 28c2 4 0 7-4 7H8c-4 0-6-3-4-7L20 8c1-2 2-3 4-3z"/><path stroke="#a85f14" stroke-width="3" d="M24 13l-8 17M24 13l7 14M10 37h28"/>',
+ bisc:'<rect x="5" y="11" width="38" height="27" rx="7" fill="#dca052"/><path stroke="#7d4a15" stroke-width="4.5" d="M14 20h.01M24 20h.01M34 20h.01M14 29h.01M24 29h.01M34 29h.01"/>',
+ own:'<path fill="#d3145c" d="M13 4h22v8H13z"/><path fill="#b9e0cf" d="M11 14h26v25c0 3-2 5-5 5H16c-3 0-5-2-5-5z"/><path stroke="#e58e2e" stroke-width="7" d="M18 37h.01M25 37h.01M31 36h.01M21 30h.01M28 30h.01"/>',
+ coin:'<circle cx="24" cy="24" r="21" fill="#fff" stroke="#10261a" stroke-width="4"/><path stroke="#10261a" stroke-width="3.5" d="M15 13h18M15 20h18M15 13h6c10 0 10 14 0 14h-6l13 10"/>'};
+let S,saved,lost,okay,who=0,qty=1,edit=false,hist=[],bo=0,bm='',shown='';
+function sample(){const s=(o,n,p,q,ago,k='s')=>({d:back(ago),o,k,n,p,q,x:1});return{v:1,shop:'',next:4,o:[1,2,3].map(i=>({i,n:'Example Office '+'ABC'[i-1],x:1})),
+ m:[['Chai',10,'chai'],['Paan',20,'paan'],['Cigarette',20,'cig'],['Samosa',15,'samosa'],['Biscuit',5,'bisc']].map(([n,r,c])=>({n,r,c,x:1})),
+ e:[s(1,'Chai',10,6,1),s(1,'Samosa',15,4,1),s(2,'Chai',10,3,1),s(2,'Paan',20,2,1),s(1,'Chai',10,4,0),s(1,'Jama',50,1,0,'j'),s(3,'Paan',20,1,0),s(0,'Chai',10,5,0),s(0,'Biscuit',5,2,0)]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saved=true}catch(e){saved=false}}
+function act(label,change){const old=JSON.stringify(S);change();hist=[...hist.slice(-39),[label,old]];save();render()}
+const bal=(i,to='~')=>S.e.reduce((t,e)=>e.o===i&&e.d<to?t+(e.k==='j'?-1:1)*e.p*e.q:t,0),pending=()=>S.o.filter(o=>!o.off&&bal(o.i)>0),office=i=>S.o.find(o=>o.i===i),
+ dup=(list,n,me)=>list.some(z=>z!==me&&!z.off&&z.n.toLowerCase()===n.toLowerCase()),pay=r=>act(`Jama ${rs(r)} · ${office(who).n}`,()=>{S.e.push({d:day(),o:who,k:'j',n:'Jama',p:r,q:1,...(office(who).x&&{x:1})})});
+function render(msg){const t=shown=day(),T=S.e.filter(e=>e.d===t),sale=T.filter(e=>e.k==='s'),cash=sum(sale.filter(e=>!e.o)),udh=sum(sale)-cash,jama=sum(T)-cash-udh,
+  offs=S.o.filter(o=>!o.off),cur=offs.find(o=>o.i===who),p=pending(),bikri=rs(cash+udh),last=hist[hist.length-1];if(!cur)who=0;
+ put('date','Aaj ki bikri, '+nice(t));put('bikri',bikri);$('#bikri').style.setProperty('--n',bikri.length);put('split',`${T.some(e=>e.x)?'Example: ':''}cash ${rs(cash)} + udhaar ${rs(udh)}`);
+ put('inc',rs(cash+jama));put('incs',`cash + ${rs(jama)} jama`);put('due',rs(p.reduce((a,o)=>a+bal(o.i),0)));put('dues',many(p.length));
+ $('#ex').hidden=![...S.o,...S.m,...S.e].some(z=>z.x);$('#panel').className=edit?'ed':who?'udh':'';$('#qty').hidden=edit;
+ $('#who').innerHTML=`<button class="cash" data-a="who" data-v="0" aria-pressed="${!who}">${svg(I.coin)}<span><b class="num">Cash</b><br>paid now</span></button>`+offs.map(o=>{const b=bal(o.i);
+  return`<button class="off" data-a="who" data-v="${o.i}" aria-pressed="${who===o.i}"><span class="nm">${esc(o.n)}</span><span><b class="num">${rs(Math.abs(b))}</b> ${b<0?'advance':b?'baaki':'clear'}</span></button>`}).join('')+'<button class="add" data-a="office" data-v="0"><b class="num">+</b>New office</button>';
+ $('#head').innerHTML=edit?'<h2><small>Change rates and names</small>Tap an office or item</h2><button data-a="edit">Done</button>':cur?`<h2><small>Udhaar for</small>${esc(cur.n)}</h2><button class="y" data-a="jama">Jama</button><button data-a="bill">Bill</button>`:'<h2><small>Paid now</small>Cash sale</h2><button data-a="bill">List</button>';
+ $('#qty').innerHTML='Kitne?'+[1,2,3,5,10].map(n=>`<button data-a="qty" data-v="${n}" aria-pressed="${qty===n}">${n}</button>`).join('');
+ $('#items').innerHTML=S.m.map((m,i)=>{const n=sale.filter(e=>e.o===who&&e.n===m.n).reduce((a,e)=>a+e.q,0);
+  return`<button data-a="sell" data-v="${i}">${n&&!edit?`<i>aaj ${n}</i>`:''}${svg(I[m.c]||I.own)}<span class="nm">${esc(m.n)}</span><b class="num">${m.r?(qty>1&&!edit?qty+'×':'')+rs(m.r):'Set rate'}${m.x?' <small>example</small>':''}</b></button>`}).join('')+'<button class="add" data-a="item" data-v="-1"><b class="num">+</b>Add item</button>';
+ $('#bills').innerHTML=`Month-end bills<small>${mon(back(7))}: ${many(p.length)} with baaki</small>`;put('chg',edit?'Done changing':'Change rate or name');
+ $('#safe').className=saved?'':'bad';put('note',saved?'Only on this device, in this browser. If the phone is lost or browser data is cleared, the khata is gone. Download a backup every evening.':'NOT SAVED. This browser is not letting the app save. If you close this page the khata is gone, so download a backup first.');
+ put('last',msg||(last?last[0]:'Pick Cash or an office, then tap items.'));$('#undo').disabled=!last}
+function ask(title,note,fields,go,done,extra=''){
+ dlg.innerHTML=`<div><h2 id="dt">${title}</h2>${note&&`<p>${note}</p>`}${fields.map(([l,v,num])=>`<label>${l}<input value="${esc(v)}" autocomplete="off" enterkeyhint="done" ${num?'inputmode="numeric"':'maxlength="40"'}></label>`).join('')}<p class="msg" role="alert"></p><div class="row"><button data-a="close">Cancel</button><button class="go" id="ok" data-a="ok">${go}</button></div>${extra}</div>`;
+ const q=[...dlg.querySelectorAll('input')],f=q.find(i=>!i.value)||q[q.length-1];okay=()=>{const bad=done(...q.map(i=>i.value.trim()));bad?say(bad):dlg.close()};
+ dlg.open||dlg.showModal();if(f){f.focus();f.select()}}
+function officeForm(i){const o=office(i);
+ ask(o?'Change office':'New office','',[['Office name',o?o.n:'']],'Save',n=>!n?'Write the office name.':dup(S.o,n,o)?'This name is already in the khata.':act('Office saved: '+n,()=>{if(o){o.n=n;delete o.x}else{S.o.push({i:S.next,n});who=S.next++}}),
+  o?`<button data-a="rmoff" data-v="${i}">Remove office</button>`:'')}
+function itemForm(i){const m=S.m[i];
+ ask(m?'Rate of '+esc(m.n):'New item',m&&m.r?'Old entries keep their old rate.':'',[['Item name',m?m.n:''],['Rate in ₹',m&&m.r||'',1]],'Save',(n,r)=>!n?'Write the item name.':dup(S.m,n,m)?'This item is already there.':!(r=rupee(r))?whole:
+  act(`Rate saved: ${n} ${rs(r)}`,()=>{if(m){m.n=n;m.r=r;delete m.x}else S.m.push({n,r,c:'own'})}),m?`<button data-a="rmitem" data-v="${i}">Remove item</button>`:'')}
+function billText(shop=S.shop){const o=office(bo),L=S.e.filter(e=>e.o===bo&&e.d.startsWith(bm)),sale=L.filter(e=>e.k==='s'),jama=L.filter(e=>e.k==='j'),open=bal(bo,bm),end=open+sum(sale)-sum(jama),now=bal(bo),line=(n,a,b)=>`${n<0?b:a}: ${rs(Math.abs(n))}`;
+ return[shop||'Your shop name here',o?'Udhaar bill: '+o.n:'Cash sale list',mon(bm),...(L.some(e=>e.x)||o&&o.x?['EXAMPLE, not a real bill']:[]),'',...(o?[line(open,'Pichla baaki','Pichla advance')]:[]),
+  ...[...new Set(sale.map(e=>e.d))].sort().map(d=>{const t=sale.filter(e=>e.d===d);return`${nice(d)}: ${t.map(e=>`${e.n} ${e.q}×${rs(e.p)}`).join(', ')} = ${rs(sum(t))}`}),
+  `${mon(bm)} ${o?'udhaar':'cash'}: ${rs(sum(sale))}`,...jama.map(e=>`${nice(e.d)} jama: −${rs(e.p)}`),...(o?['',line(end,'KUL BAAKI','KUL ADVANCE')]:[]),...(o&&now!==end?[line(now,'Baaki as of today','Advance as of today')]:[])].join('\n')}
+function bill(i=bo){bo=i;const p=pending(),nx=p[(p.findIndex(z=>z.i===i)+1)%p.length],L=S.e.filter(e=>e.o===i&&e.d.startsWith(bm)).reverse(),last=hist[hist.length-1],w=i?'bill':'list';
+ dlg.innerHTML=`<div><div class="nav"><button data-a="mon" data-v="-1" aria-label="Month before">‹</button><h2 id="dt"><small>${esc((office(i)||{n:'Cash'}).n)}</small>${mon(bm)}</h2><button data-a="mon" data-v="1" aria-label="Month after"${bm>=day().slice(0,7)?' disabled':''}>›</button><button data-a="close">Close</button></div>
+ <pre id="txt">${esc(billText())}</pre><p class="msg" role="status"></p>
+ <div class="row"><button class="go" data-a="copy">Copy ${w}</button>${navigator.share?`<button class="go" data-a="share">Share ${w}</button>`:''}${i&&nx&&nx.i!==i?`<button data-a="next" data-v="${nx.i}">Next: ${esc(nx.n)}</button>`:''}</div>
+ <label>Shop name on top<input id="shop" value="${esc(S.shop)}" placeholder="Your shop name here" maxlength="40" autocomplete="off"></label>
+ ${L.length?`<h2>Wrong entry? Take it back</h2><ul>${L.map(e=>`<li><span>${nice(e.d)} · ${esc(e.n)}${e.q>1?' ×'+e.q:''}</span><b>${rs(e.p*e.q)}</b><button data-a="less" data-v="${S.e.indexOf(e)}" aria-label="Take back one ${esc(e.n)}">${e.k==='j'?'Remove':'−1'}</button></li>`).join('')}</ul>`:''}
+ ${last?`<button data-a="undo">Undo: ${esc(last[0])}</button>`:''}</div>`;dlg.open||dlg.showModal()}
+function fly(r,to,text){if(calm)return;const z=to.getBoundingClientRect(),b=document.createElement('b'),at=(q,k)=>({transform:`translate(${q.x+q.width/2}px,${q.y+q.height/2}px) translate(-50%,-50%) scale(${k})`});
+ b.className='fly';b.textContent=text;b.setAttribute('aria-hidden','true');document.body.append(b);$('#glass').animate([{transform:'none'},{transform:'translateY(-18px) rotate(-8deg)'},{transform:'none'}],420);
+ b.animate([at(r,1),{...at(r,1.3),offset:.3},at(z,.7)],{duration:560,easing:'ease-in-out'}).onfinish=()=>{b.remove();to.animate([{transform:'scale(1.08)'},{transform:'none'}],180)}}
+const A={
+ who(v){if(edit&&+v)return officeForm(+v);who=+v;qty=1;render();$('#panel').scrollIntoView({block:'nearest'})},
+ qty(v){qty=+v;render()},edit(){edit=!edit;render();if(edit)$('#who').scrollIntoView()},office(v){officeForm(+v)},item(v){itemForm(+v)},ok(){okay()},close(){dlg.close()},
+ sell(v,b){const m=S.m[v];if(edit||!m.r)return itemForm(+v);
+  const r=b.getBoundingClientRect(),o=office(who),q=qty,d=day(),x=!!(m.x||o&&o.x),amt=rs(m.r*q);qty=1;
+  act(`${m.n}${q>1?' ×'+q:''} ${amt} · ${o?o.n:'Cash'}`,()=>{const e=S.e.find(e=>e.d===d&&e.o===who&&e.k==='s'&&e.n===m.n&&e.p===m.r&&!!e.x===x);if(e)e.q+=q;else S.e.push({d,o:who,k:'s',n:m.n,p:m.r,q,...(x&&{x:1})})});
+  fly(r,who?$(`#who [data-v="${who}"]`):$('#bikri'),'+'+amt)},
+ undo(){const h=hist.pop();if(!h)return;S=JSON.parse(h[1]);save();render('Undone: '+h[0]);if(dlg.open)bill()},
+ clear(){act('Examples cleared',()=>{S.e=S.e.filter(e=>!e.x);S.o=S.o.filter(o=>!o.x||S.e.some(e=>e.o===o.i));S.m.forEach(m=>{if(m.x){m.r=null;delete m.x}})})},
+ jama(){const b=bal(who);ask('Jama from '+esc(office(who).n),b>0?`Baaki now: ${rs(b)}`:'No baaki now. This will be kept as advance.',[['Money received in ₹','',1]],'Save jama',r=>(r=rupee(r))?pay(r):whole,b>0?`<button class="y" data-a="full" data-v="${b}">Full ${rs(b)} paid</button>`:'')},
+ full(v){pay(+v);dlg.close()},bill(){bm=day().slice(0,7);bill(who)},bills(){const p=pending();if(!p.length)return render('No office has any baaki.');bm=back(7).slice(0,7);bill(p[0].i)},
+ mon(v){const[y,m]=bm.split('-');bm=day(new Date(y,m-1+ +v,1)).slice(0,7);bill()},next(v){bill(+v);dlg.scrollTop=0},
+ less(v){const e=S.e[v];act(`Took back ${e.n} ${rs(e.p)}`,()=>{if(e.q>1)e.q--;else S.e.splice(v,1)});bill()},rmitem(v){act('Item removed: '+S.m[v].n,()=>{S.m.splice(v,1)});dlg.close()},
+ rmoff(v){const o=office(+v),b=bal(o.i);if(b)return say(`Balance must be ₹0 first. Now it is ${rs(Math.abs(b))} ${b<0?'advance':'baaki'}.`);act('Office removed: '+o.n,()=>{o.off=1});dlg.close()},
+ async copy(){const p=$('#txt');let ok=true;try{await navigator.clipboard.writeText(p.textContent)}catch(e){getSelection().selectAllChildren(p);ok=document.execCommand('copy')}
+  say(ok?'Copied. Now paste it in your message.':'Copy is blocked here. The text is selected, so long-press it to copy.')},
+ async share(){try{await navigator.share({text:$('#txt').textContent})}catch(e){if(e.name!=='AbortError')say('Share did not open. Use Copy instead.')}},pick(){$('#file').click()},
+ backup(){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.href=u;a.download=`khata-backup-${day()}.json`;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);render(`Backup made: ${a.download}. Check your Downloads.`)}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b){if(e.target===dlg)dlg.close();return}
+ const{a,v}=b.dataset;A[a](v,b);if(document.activeElement===document.body){const n=(dlg.open?dlg:document).querySelector(`[data-a="${a}"]${v?`[data-v="${v}"]`:''}`);if(n)n.focus({preventScroll:true})}});
+dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();const k=$('#ok');k?k.click():e.target.blur()}});
+dlg.addEventListener('input',e=>{if(e.target.id==='shop')put('txt',billText(e.target.value.trim()))});dlg.addEventListener('change',e=>{if(e.target.id==='shop')act('Shop name saved',()=>{S.shop=e.target.value.trim()})});
+$('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const s=read(await f.text());$('#file').value='';if(!s)return render('This is not a khata backup file. Nothing was changed.');
+ ask('Restore this backup?',`${esc(f.name)} has ${many(s.o.filter(o=>!o.off).length)} and ${s.e.length} entries. It will replace the khata on this device.`,[],'Replace khata',()=>act('Backup restored',()=>{S=s;who=0}))};
+setInterval(()=>{if(shown!==day())render()},15e3);addEventListener('storage',e=>{const s=e.key===KEY&&read(e.newValue);if(s){S=s;hist=[];dlg.close();render('Khata updated from another tab')}});
+try{const raw=localStorage.getItem(KEY);S=read(raw);lost=raw&&!S;if(lost)localStorage.setItem(KEY+'-unread',raw)}catch(e){}
+S=S||sample();save();render(lost&&'The old khata could not be read. Please restore your backup.');
+</script></body></html>
