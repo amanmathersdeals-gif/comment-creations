@@ -1,0 +1,58 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>claude@terminal: whoami</title>
+<style>
+:root{--bg:#24110c;--fg:#ffe9d9;--a:#ff7a4d;--b:#ffd166;font-size:min(4.2vw,3.75vh);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;margin:0} html,body{height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font:bold .82rem/1.2 Menlo,Consolas,"Roboto Mono","DejaVu Sans Mono",monospace;transition:background .4s;-webkit-user-select:none;user-select:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,#0002 2px 4px)}
+pre,button{font:inherit} header{background:var(--a);color:var(--bg);padding:.25rem .7rem}
+#ban{font-size:.95rem;line-height:.95;width:max-content;height:4.75em;margin:.7rem auto .55rem;filter:drop-shadow(.2rem .2rem 0 var(--b))}
+#ban i{font-style:normal;background:var(--a);color:#0006} section{display:flex;align-items:center;gap:1rem;padding:0 .7rem}
+#spark{flex:none;width:7rem;height:5em;font-size:.88rem;line-height:1;color:var(--a);cursor:pointer;animation:bob 1.6s ease-in-out infinite}
+#hi{position:relative;flex:1;background:var(--b);color:var(--bg);padding:.5rem .7rem} #hi b{display:block;font-size:1.08rem}
+#hi::before{content:"";position:absolute;left:-.6rem;top:calc(50% - .45rem);border:solid transparent;border-width:.45rem .6rem .45rem 0;border-right-color:var(--b)}
+main{flex:1;min-height:0;overflow:hidden;padding:.5rem .7rem 0} #cmd{color:var(--b)}
+#art{color:var(--a);font-size:.88rem;line-height:1.06;margin:.25rem 0 .3rem 2rem}
+.cur::after{content:"";display:inline-block;width:.6em;height:1em;vertical-align:-.15em;background:var(--b);animation:bl 1s steps(1) infinite}
+nav{display:flex;gap:.3rem;padding:.3rem .5rem .6rem} button{flex:1;min-width:0;height:3rem;padding:0;border:0;border-radius:.3rem;background:var(--a);color:var(--bg);font-size:.76rem;box-shadow:0 .2rem 0 #0007;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+button::before{content:attr(data-i);display:block} button:last-child{background:var(--b)} button.on{background:var(--fg)} button:active{transform:translateY(.2rem);box-shadow:none}
+@keyframes bob{50%{transform:translateY(-.25rem)}} @keyframes bl{50%{opacity:0}}
+</style></head><body>
+<header>(x)(-)(+) claude@terminal: whoami</header>
+<pre id="ban" role="img" aria-label="CLAUDE"></pre>
+<section><pre id="spark"></pre><p id="hi"><b>hi @jay.paliwal27!</b><span id="mood">booting up...</span></p></section>
+<main><p id="cmd"></p><pre id="art"></pre><p id="say"></p></main>
+<nav><button data-i="(o_o)">whoami</button><button data-i="{ ; }">skills</button><button data-i="(o_?)">curious</button><button data-i="--*--">special</button><button data-i="\(!)/">surprise</button></nav>
+<script>
+const $=id=>document.getElementById(id),R=s=>s.raw[0].replace(/;/g,'\n'),any=(a,x)=>{let y=x;while(y===x)y=a[Math.random()*a.length|0];return y};
+const BAN=[' #### ##     ####  ##  ## #####  #####','##    ##    ##  ## ##  ## ##  ## ##','##    ##    ###### ##  ## ##  ## ####','##    ##    ##  ## ##  ## ##  ## ##',' #### ##### ##  ##  ####  #####  #####'];
+const POSES=[['sparkling','o',R`  \   |   /;   .-----.; --| E E |--;   '--v--';  /   |   \ `],
+['jazz hands','^',R` \|/  |  \|/;  \.-----./;   | E E |;   '--w--';    _/ \_`],
+['waving','o',R`  \   |    o;   .-----./; --| E E |;   '--u--';  /   |   \ `],
+['zen mode','u',R`      *;   .-----.;   | E E |;  _'--_--'_; (___\ /___)`],
+['undercover','#',R`  \   |   /;   .-----.; --|[E=E]|--;   '--~--';  /   |   \ `]];
+const THEMES=[['ember','#24110c','#ffe9d9','#ff7a4d','#ffd166'],['mint','#03261f','#dcfff0','#2fe6a0','#ffe45c'],['bubblegum','#3b0a45','#ffe6fa','#ff66c4','#7df0ff'],
+['deep sea','#08205c','#e2eeff','#57b6ff','#ffb84d'],['lemon','#ffd93b','#20154d','#3b1fb8','#b0180a']];
+const CMDS={
+whoami:["that's me, in characters",R`    .--------------------------.;    |     HELLO my name is     |;    |==========================|;    |     C  L  A  U  D  E     |;    |  species: AI    legs: 0  |;    '--------------------------'`,"I'm Claude, an AI made by Anthropic. I live in text, so this badge is as close as I get to a selfie."],
+skills:["pick a branch, any branch",R`  (writing)            (coding);       \                  /;        \_____      _____/; (explaining) \    / (brainstorming);       \_______|  |_______/;   ~~~~~~~~~~~~|__|~~~~~~~~~~~~`,"Draft it, debug it, break it down, or throw 20 ideas at it. You bring the problem, I bring the branches."],
+curious:["pointing at the unknown",R`            _________       * * *;    _______|         |    *       *; __|       |         |          *;|__|_______|         |        *;       /|\ |_________|;      / | \                   *`,"I want to know what nobody writes down: how rain smells on your street, the joke only your friends get."],
+special:["my honest answer",R`       /|\                /|\;      / | \              / | \; poems  |  '--.______.--'  |  python;========|==================|========;        |                  |; ~~~ ~~ | ~~ ~~~~ ~~~ ~~~~ | ~~ ~~~`,"Honest note: I'm not a person and I can be wrong. My trick is crossing over: poem to python in one chat."]};
+let pose=POSES[0],theme=THEMES[0],timer,col=0;
+const face=shut=>pose[2].replace(/E/g,shut?'-':pose[1]),draw=shut=>{$('spark').textContent=face(shut)};
+function type(parts){
+  const total=parts.reduce((t,p)=>t+p[1].length,0);let n=0;clearInterval(timer);
+  timer=setInterval(()=>{let o=n=Math.min(n+3,total);
+    for(const [el,s] of parts){el.textContent=s.slice(0,Math.max(0,o));el.className=o>0&&o<=s.length?'cur':'';o-=s.length}
+    if(n===total)clearInterval(timer)},14)}
+function run(name){let c=CMDS[name];
+  if(!c){pose=any(POSES,pose);theme=any(THEMES,theme);draw();
+    ['--bg','--fg','--a','--b'].forEach((v,i)=>document.documentElement.style.setProperty(v,theme[i+1]));
+    $('spark').animate([{transform:'rotate(-200deg) scale(.2)'},{transform:'rotate(12deg) scale(1.25)'},{transform:'none'}],600);
+    c=['new look: '+pose[0],face().split('\n').map(r=>r.padEnd(12).repeat(3)).join('\n'),`Theme: ${theme[0]}. Pose: ${pose[0]}. I brought backup dancers. That's 1 of 25 looks, so tap again.`]}
+  $('mood').textContent=c[0];document.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.textContent===name));
+  type([[$('cmd'),'jay.paliwal27@claude:~$ '+name],[$('art'),c[1]],[$('say'),c[2]]])}
+const boot=setInterval(()=>{$('ban').innerHTML=BAN.map(r=>r.slice(0,col).padEnd(38).replace(/#+/g,'<i>$&</i>')).join('\n');if(++col>38){clearInterval(boot);timer||run('whoami')}},20);
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)run(b.textContent)};$('spark').onclick=()=>run('surprise');
+draw();setInterval(()=>{draw(1);setTimeout(draw,170)},2300);
+</script></body></html>
