@@ -1,0 +1,145 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#37d05a">
+<title>Herd or Hermit</title>
+<style>
+:root{--ink:#1b1340;--green:#37d05a;--blue:#2b3dff;--sun:#ffd23f}
+*{box-sizing:border-box;margin:0;touch-action:manipulation}
+body{font:800 18px/1.2 ui-rounded,"Arial Rounded MT Bold","Segoe UI Black",system-ui,sans-serif;font-synthesis:none;color:var(--ink);background:var(--sun);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+main{outline:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+svg{display:block;overflow:visible} small{display:block;font-size:14px} h1,h2,b{font-weight:900} h1,h2,p{text-wrap:balance}
+i{font-style:normal;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+button,input{font:inherit;color:var(--ink);border:0;border-radius:20px;background:#fff}
+button{cursor:pointer;box-shadow:inset 0 -6px 0 #1b134026;transition:transform .12s} button:active{transform:scale(.95)}
+button:focus-visible,input:focus-visible{outline:4px solid var(--ink);box-shadow:0 0 0 8px #fff}
+.herd{--bg:var(--green);--fg:var(--ink)} .hermit{--bg:var(--blue);--fg:#fff} .word{font-size:1em;line-height:.9;letter-spacing:-.02em;text-transform:uppercase}
+.versus{flex:1;position:relative;display:grid;grid-template-columns:1fr 1fr;container-type:inline-size;background:linear-gradient(97deg,var(--green) 50%,var(--blue) 50.1%)}
+.half{display:grid;place-content:center;justify-items:center;gap:.22em;padding:20px 0;text-align:center;color:var(--fg);font-size:min(10.8cqw,14dvh)}
+.half svg{width:3.6em;transition:scale .2s} .half:active svg{scale:1.15} .half p{font-size:max(15px,.27em)}
+.or{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;place-items:center;width:2.3em;height:2.3em;border-radius:50%;background:var(--sun);font-size:min(5.4cqw,7dvh)}
+.panel{display:grid;grid-template-columns:minmax(0,520px);place-content:center;gap:12px;padding:16px;background:var(--sun);text-align:center} .panel>p{font-size:16px}
+.count{display:flex;align-items:center;justify-content:space-between} .count b{display:block;font-size:28px} .count button{width:60px;height:60px;border-radius:50%;font-size:34px;line-height:1}
+.seats,.packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px} .packs{grid-template-columns:repeat(3,1fr)} .packs button{padding:8px 2px 14px;font-size:21px} .packs i{display:block;font-size:32px}
+.seats svg{width:54px;margin:0 auto 4px} .seats span,.seats input{display:block;width:100%;height:42px;padding:0;border-radius:12px;font-size:16px;line-height:42px;text-align:center;-webkit-user-select:text;user-select:text}
+.screen{justify-content:center;gap:clamp(8px,1.7dvh,18px);padding:16px max(16px,calc(50vw - 540px));background:var(--bg);color:var(--fg)}
+.who{align-self:flex-start;display:flex;align-items:center;gap:8px;padding:4px 18px 4px 6px;border-radius:99px;background:#fff;color:var(--ink)} .who svg{width:38px}
+.card{display:flex;align-items:center;gap:14px} .card svg{flex:none;width:min(26vw,15dvh)} .card .word{font-size:min(15vw,10dvh)} .card p{margin-top:6px;font-size:clamp(16px,2.5dvh,24px)}
+h2{font-size:clamp(24px,min(7.4vw,5.8dvh),54px);line-height:1.05}
+.tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:12px;perspective:900px} .tile i{font-size:min(26vw,14dvh);line-height:1.2} .shut .tile{transform:rotateY(90deg);transition:transform .2s}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:132px;border-radius:26px;font-size:clamp(16px,2.6dvh,24px);animation:pop .4s calc(var(--i)*70ms) backwards}
+.cover,.win{--fg:var(--ink);align-items:center;text-align:center} .cover h1,.win h1{font-size:clamp(40px,min(14vw,12dvh),110px);line-height:1;overflow-wrap:anywhere}
+.bigs{display:flex;gap:10px} .big{display:grid;place-items:center;width:min(calc(66vw/var(--w)),34dvh);aspect-ratio:1;border-radius:50%;background:#fff;animation:pop .5s} .big svg{width:74%}
+.go{width:100%;max-width:520px;min-height:68px;padding:8px 16px 14px;font-size:24px;background:var(--sun)} .cover .go,.win .go{background:var(--ink);color:#fff} .win .alt{background:#fff;color:var(--ink)}
+.win>i{position:fixed;top:-26px;width:13px;height:22px;pointer-events:none;animation:fall 4s linear infinite} .win>:not(i){position:relative}
+.say{display:grid;align-items:center;min-height:2.16em;font-size:clamp(25px,min(7.4vw,6dvh),56px);line-height:1.08}
+.lanes{--h:clamp(46px,calc((100dvh - 250px)/var(--n) - 18px),92px);display:grid;gap:8px}
+.lane{display:grid;grid-template-columns:var(--h) minmax(0,1fr);gap:calc(var(--h)*.24);align-items:center;padding:5px calc(var(--h)*.24) 5px 5px;border-radius:20px;background:#fff;color:var(--ink);perspective:600px;transition:background .3s}
+.flip{position:relative;height:var(--h);transform-style:preserve-3d;transition:transform .6s} .on .flip{transform:rotateY(180deg)} .hit .flip{animation:hop .5s}
+.flip>*{position:absolute;inset:0;display:grid;place-items:center;border-radius:15px;background:var(--c);font-size:calc(var(--h)*.58);line-height:1;-webkit-backface-visibility:hidden;backface-visibility:hidden} .flip i{transform:rotateY(180deg);background:#e6e2f7}
+.run p{display:flex;align-items:center;gap:8px;font-size:clamp(15px,calc(var(--h)*.27),24px)} .run b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run em{visibility:hidden;padding:0 .5em;border-radius:99px;background:var(--ink);color:#fff;font-style:normal} .hit{background:var(--sun)} .hit em{visibility:visible;animation:pop .4s}
+.bar{position:relative;height:calc(var(--h)*.32);margin-top:calc(var(--h)*.14);border-radius:8px;background:repeating-linear-gradient(90deg,#1b134026 0 calc(12.5% - 3px),#0000 0 12.5%)}
+.bar::before{content:"";position:absolute;inset:0 0 0 87.5%;background:repeating-conic-gradient(var(--ink) 0 25%,#fff 0 50%) 0 0/12px 12px}
+.bar s{position:absolute;inset:0 auto 0 0;width:calc(12.5%*(var(--s) + .5));border-radius:8px;background:var(--c);transition:width .7s}
+.bar svg{position:absolute;top:50%;left:calc(12.5%*(var(--s) + .5));width:calc(var(--h)*.6);transform:translate(-50%,-50%);transition:left .7s} .crown{display:none} .top .crown,.win .crown{display:inline}
+.row{display:flex;justify-content:center;gap:10px;position:sticky;bottom:12px;visibility:hidden} .done .row{visibility:visible;animation:pop .4s} .end{padding:0 18px;background:var(--bg);box-shadow:none;color:inherit}
+.sheep{animation:bob 1.5s ease-in-out infinite} .crab{animation:scuttle 2s ease-in-out infinite} .claw{transform-box:fill-box;transform-origin:50% 90%;animation:snap .5s ease-in-out infinite alternate}
+@keyframes bob{50%{transform:translateY(-7%) rotate(-3deg)}} @keyframes scuttle{25%{transform:translateX(-5%) rotate(-3deg)}75%{transform:translateX(5%) rotate(3deg)}} @keyframes snap{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.08)}} @keyframes hop{50%{transform:rotateY(180deg) scale(1.2)}} @keyframes fall{to{transform:translateY(calc(100vh + 60px)) rotate(900deg)}}
+@media(min-aspect-ratio:1/1){.home{flex-direction:row}.panel{width:clamp(340px,34vw,500px);padding:24px;gap:18px}.tiles{grid-template-columns:repeat(4,1fr);max-height:430px}.tile i{font-size:min(11vw,24dvh)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body><div id="app"></div>
+<script>
+const Q={Kids:`What would you pack for the moon?|🍕 Pizza|🧸 Teddy|🎸 Guitar|🐔 A chicken/Who should drive the school bus?|🐶 A dog|🦖 A dinosaur|🤖 A robot|👶 A baby/What is hiding under the bed?|👻 A ghost|🐉 A dragon|🧦 One sock|🥕 A carrot
+What makes the best hat?|🍉 A melon|🐙 An octopus|🥞 Pancakes|🐌 A snail/What should fall from the clouds?|🍩 Donuts|🎈 Balloons|🐸 Frogs|🥔 Potatoes/Who tells the best jokes?|🐵 Monkey|🦆 Duck|🐟 Fish|🌵 Cactus
+What would you ride to school?|🦄 Unicorn|🚀 Rocket|🐢 Turtle|🛒 A cart/What does a monster put on toast?|🍓 Jam|🐛 A bug|👟 A shoe|🧼 Soap/What would you build a house from?|🍫 Chocolate|🍪 Cookies|🧀 Cheese|🍌 Bananas
+Who wins at hide and seek?|🐭 Mouse|🦉 Owl|🦒 Giraffe|🐘 Elephant/What is the best pet for a giant?|🐋 A whale|🐘 An elephant|🐜 An ant|🚂 A train/What should a robot learn first?|💃 Dancing|🍳 Cooking|🤗 Hugging|😴 Napping`,
+Family:`A llama moves in. Where does it sleep?|🛋️ The sofa|🛁 The bath|🚗 The car|🛏️ Your bed/What shape should the family car be?|🌭 Hot dog|🦈 Shark|👟 Shoe|🥔 Potato/The pet can talk! What does it want?|🍗 Chicken|🚪 Door open|📺 The remote|⚖️ A lawyer
+What do you bring to a bear's picnic?|🍯 Honey|🐟 Fish|👟 Running shoes|🎻 A violin/What is Grandma's secret job?|🕵️ Spy|🎧 DJ|🏎️ Race driver|🤠 Sheriff/What goes wrong on every trip?|🌧️ Rain|🧳 Lost bag|🗺️ Wrong turn|🍟 Stolen lunch
+One food forever. Which one?|🍕 Pizza|🍝 Pasta|🍎 Apples|🥦 Broccoli/What do you teach an octopus first?|🥁 Drums|🤹 Juggling|🧶 Knitting|🧤 Buying gloves/The lights go out. What saves the night?|🕯️ Candles|🃏 Card games|👻 Ghost stories|🥫 Cold beans
+What does the mystery button do?|🚀 Lift off|🍦 Free ice cream|🐔 Frees the hens|🚽 Flushes/Pick a new family sport|🧦 Sock sliding|🛒 Cart racing|🥄 Spoon fencing|😴 Speed napping/What smells best?|🍞 Fresh bread|☕ Coffee|🌧️ Rain|🐶 Wet dog`,
+Friends:`We are stuck on an island. What do we save?|🔪 A knife|🍫 The snacks|📱 A phone|🎤 Karaoke mic/Why were we thrown out of the zoo?|🐧 Stole a penguin|🦁 Hugged a lion|🍌 Ate the bananas|🦓 Raced a zebra/It is 3 a.m. What are you eating?|🍕 Cold pizza|🥣 Cereal|🧀 Just cheese|🥒 Pickles
+Pick your zombie weapon|🏏 Cricket bat|🍳 Frying pan|🎸 Guitar|🥖 Old baguette/What ruins a road trip fastest?|🚽 No toilets|🎵 Bad songs|📵 No signal|🥚 Egg sandwich/What goes on our album cover?|🔥 Fire|🐐 A goat|🥔 One potato|🚽 A toilet
+You are rich now. What comes first?|🏝️ An island|😴 A long nap|🦒 A giraffe|🧀 A cheese vault/Best excuse for being late?|🚗 Traffic|⏰ The alarm|🐶 The dog|👽 Aliens/What should replace the handshake?|👊 Fist bump|🕺 A dance|🙇 A deep bow|🦆 A quack
+Where will your ghost hang out?|🏠 Old house|🏢 The office|🍕 Pizza place|🎡 Fun fair/Worst wedding gift?|🐍 A snake|🧦 Socks|🧹 A broom|🥫 Beans/Who gets the last slice?|🏃 The fastest|👶 The youngest|🎲 Roll for it|🐶 The dog`};
+const INK='#1b1340',COL=['#ff4b3e','#ffb400','#22b8ff','#b05cff','#ff7ac0','#00c2a0','#ff7a1a','#8a93ff'],TILE=['#ffd23f','#ff8fc4','#7fe0ff','#fff'];
+const PACKS=[['Kids','🧸','easy words'],['Family','🏡','all ages'],['Friends','🎉','teens and up']];
+const dots=(y,x,r=5.5)=>`<g fill="${INK}"><circle cx="${50-x}" cy="${y}" r="${r}"/><circle cx="${50+x}" cy="${y}" r="${r}"/></g>`;
+const grin=(y,w)=>`<path d="M${50-w} ${y}q${w} ${w*.9} ${w*2} 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+const HAIR=['M22 34Q30 6 62 8q-6 4-4 8 22 2 24 20-30-14-60-2z','M13 42a37 32 0 0 1 74 0h11q2 9-10 9H13z','M6 26a14 14 0 1 1 28 0a14 14 0 1 1-28 0zM66 26a14 14 0 1 1 28 0a14 14 0 1 1-28 0zM13 42Q50-12 87 42 50 26 13 42z','M13 42L10 14l20 10L38 0l14 16L68 0l4 24 18-10-3 28Q50 22 13 42z',
+  'M8 84V54a42 42 0 0 1 84 0v30H80V52Q52 48 42 30 36 48 20 52v32z','M12 44a38 34 0 0 1 76 0v8H12zM41 6a9 9 0 1 1 18 0a9 9 0 1 1-18 0z','M38 30Q32 2 50-4 68 2 62 30 50 22 38 30z','M13 44a13 13 0 0 1 6-22 14 14 0 0 1 22-12 14 14 0 0 1 24 2 13 13 0 0 1 18 14 12 12 0 0 1 4 18Q50 24 13 44z'];
+const BOTS=[{name:'Frog',c:'#4cc92f',art:`<g fill="#4cc92f"><circle cx="27" cy="28" r="18"/><circle cx="73" cy="28" r="18"/><ellipse cx="50" cy="60" rx="45" ry="36"/></g><g fill="#fff"><circle cx="27" cy="28" r="12"/><circle cx="73" cy="28" r="12"/></g>${dots(29,21,6)}${grin(60,26)}`},
+  {name:'Pig',c:'#ff9ac2',art:`<path d="M12 10l30 12-24 26zM88 10L58 22l24 26z" fill="#f0608f"/><circle cx="50" cy="56" r="40" fill="#ff9ac2"/><ellipse cx="50" cy="68" rx="18" ry="13" fill="#f0608f"/>${dots(68,7,4)}${dots(48,18)}`},
+  {name:'Fox',c:'#ff7a1a',art:`<path d="M10 8l26 16q14-5 28 0L90 8q6 36-8 56L50 94 18 64Q4 44 10 8z" fill="#ff7a1a"/><path d="M18 64q22-6 32 30zM82 64q-22-6-32 30z" fill="#fff"/><circle cx="50" cy="89" r="7" fill="${INK}"/>${dots(48,17)}`}];
+const SHEEP=`<svg class="sheep" viewBox="0 0 200 200" aria-hidden="true"><path d="M78 160v30M122 160v30" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><circle cx="100" cy="92" r="54" fill="#fff" stroke="#fff" stroke-width="54" stroke-linecap="round" stroke-dasharray=".1 33.83"/><g fill="${INK}"><ellipse cx="58" cy="86" rx="21" ry="10" transform="rotate(-20 58 86)"/><ellipse cx="142" cy="86" rx="21" ry="10" transform="rotate(20 142 86)"/><path d="M66 74q34-22 68 0q4 66-34 66t-34-66z"/></g>
+<g fill="#fff"><circle cx="80" cy="66" r="15"/><circle cx="101" cy="58" r="18"/><circle cx="121" cy="67" r="14"/><circle cx="86" cy="97" r="10"/><circle cx="114" cy="97" r="10"/></g><g fill="${INK}"><circle cx="88" cy="99" r="5"/><circle cx="112" cy="99" r="5"/></g><path d="M90 120q10 10 20 0" fill="none" stroke="#ff8fc4" stroke-width="6" stroke-linecap="round"/></svg>`;
+const CRAB=`<svg class="crab" viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="70" r="62" fill="#ffd23f"/><path d="M92 62a8 8 0 0 1 16 0a17 17 0 0 1-34 0a26 26 0 0 1 52 0a35 35 0 0 1-70 0a44 44 0 0 1 88 0" fill="none" stroke="#ff9a1f" stroke-width="9" stroke-linecap="round"/><path d="M60 172l-14 20M80 178l-6 18M140 172l14 20M120 178l6 18M58 150L30 130M142 150l28-20" stroke="#d9342a" stroke-width="12" stroke-linecap="round"/>
+<g fill="#ff4b3e"><path class="claw" d="M26 112L15.4 89.3A25 25 0 1 0 36.6 89.3z"/><path class="claw" d="M174 112l-10.6-22.7a25 25 0 1 0 21.2 0z"/><ellipse cx="100" cy="152" rx="56" ry="31"/></g><path d="M82 130l-3-20M118 130l3-20" stroke="#ff4b3e" stroke-width="9"/>
+<g fill="#fff"><circle cx="78" cy="108" r="14"/><circle cx="122" cy="108" r="14"/></g><g fill="${INK}"><circle cx="81" cy="110" r="7"/><circle cx="119" cy="110" r="7"/></g><path d="M86 153q14 13 28 0" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/></svg>`;
+const app=document.getElementById('app'),list=new Intl.ListFormat('en'),kind=()=>R.k?'hermit':'herd',mover=()=>P[(start+turn)%H];
+const esc=s=>s.replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const mix=a=>{for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const face=p=>`<svg viewBox="0 0 100 100" aria-hidden="true">${p.art}<path class="crown" d="M27 20L21-4l17 10L50-12l12 18L79-4l-6 24z" fill="#ffd23f" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></svg>`;
+const seat=i=>i<H?{name:names[i].trim()||'Player '+(i+1),c:COL[i],art:`<circle cx="50" cy="56" r="40" fill="${COL[i]}"/><path d="${HAIR[i]}" fill="${INK}"/>${dots(60,14)}${grin(73,12)}`}:{...BOTS[i-H],bot:1};
+let H=2,names=COL.map((_,i)=>'Player '+(i+1)),decks={},P,R,pack,bag,start,turn,lock=false,shown=0;
+const show=(cls,html,style='')=>{app.innerHTML=`<main tabindex="-1" class="${cls}" style="${style}">${html}</main>`;
+  app.firstChild.focus({preventScroll:true});scrollTo(0,0);shown=performance.now()};
+function home(){
+  show('home',`<div class="versus"><section class="half herd">${SHEEP}<h1 class="word">Herd</h1><p>Match the crowd</p></section><section class="half hermit">${CRAB}<h1 class="word">Hermit</h1><p>Be the only one</p></section><b class="or">or</b></div>
+<section class="panel"><div class="count"><button data-step="-1" aria-label="One player fewer">−</button><p aria-live="polite"></p><button data-step="1" aria-label="One player more">+</button></div><div class="seats"></div><p>Share one phone. Tap a name to edit it, tap a pack to start.</p>
+<div class="packs">${PACKS.map(([k,e,t],i)=>`<button data-pack="${k}" style="background:${TILE[i+1]}"><i>${e}</i>${k}<small>${t}</small></button>`).join('')}</div></section>`);
+  seats();
+}
+function seats(){
+  const all=Array.from({length:Math.max(4,H)},(_,i)=>seat(i)),a=all.length-H;
+  app.querySelector('.count p').innerHTML=`<b>${H} player${H>1?'s':''}</b>${a?`plus ${a} animal${a>1?'s':''}`:'first to 7 wins'}`;
+  app.querySelector('.seats').innerHTML=all.map((p,i)=>`<div>${face(p)}${p.bot?`<span>${p.name}</span>`:`<input data-i="${i}" maxlength="10" value="${esc(p.name)}" aria-label="Name of player ${i+1}">`}</div>`).join('');
+}
+function begin(){P=Array.from({length:Math.max(4,H)},(_,i)=>({...seat(i),score:0}));bag=[1,0];start=1;R={n:0};round()}
+function round(){
+  if(!(decks[pack]||'').length)decks[pack]=mix(Q[pack].split(/[\/\n]/));
+  if(!bag.length)bag=mix([0,0,1,1]);
+  const [q,...o]=decks[pack].pop().split('|');
+  R={n:R.n+1,k:bag.pop(),q,o:mix(o.map((s,r)=>({e:s.split(' ')[0],t:s.slice(s.indexOf(' ')+1),r})))};
+  const lean=R.k?'00111222333':'000000111223'; // animals choose before anyone taps, so they never peek
+  P.forEach(p=>{const r=lean[Math.random()*lean.length|0];if(p.bot)p.pick=R.o.findIndex(o=>o.r==r)});
+  start=(start+H-1)%H;turn=0;ask();
+}
+const ask=(p=mover())=>show('screen '+kind(),`<p class="who">${face(p)}${esc(p.name)}, pick ${H>1?'in secret':'one'}</p><header class="card">${R.k?CRAB:SHEEP}<div><h1 class="word">${kind()}</h1><p>Pick what ${R.k?'nobody else will pick. 2 points.':'most players will pick. 1 point.'}</p></div></header>
+<h2>${R.q}</h2><div class="tiles">${R.o.map((o,i)=>`<button class="tile" data-pick="${i}" style="--i:${i};background:${TILE[i]}"><i>${o.e}</i>${o.t}</button>`).join('')}</div>`);
+const cover=(p=mover(),n=esc(p.name))=>show('screen cover',`<h2>Locked in!</h2><div class="big">${face(p)}</div><h1>Pass to ${n}</h1><p>${turn} of ${H} picked</p><button class="go" data-go="ask">I'm ${n}</button>`,`--bg:${p.c};--w:1`);
+function reveal(){
+  const c=[0,0,0,0],old=P.map(p=>p.score);P.forEach(p=>c[p.pick]++);
+  const m=Math.max(...c);P.forEach(p=>{p.gain=R.k?(c[p.pick]<2?2:0):(m>1&&c[p.pick]==m?1:0);p.score+=p.gain});
+  const top=Math.max(...P.map(p=>p.score)),who=f=>P.filter(f).map(p=>p.name),hits=who(p=>p.gain),ahead=who(p=>p.score==top),hot=R.o.filter((o,i)=>c[i]==m).map(o=>`“${o.t}”`);
+  const say=R.k?(hits.length?list.format(hits)+' stood alone!':'No hermits! Everyone had company.'):m<2?'No herd! Nobody matched.':(hot.length>1?'Split herd! ':'The herd picked ')+list.format(hot);
+  const lead=top>6?(ahead.length>1?'We have a tie!':'We have a winner!'):!top?'No points yet. First to 7 wins.':(ahead.length>3?`${ahead.length} players are tied on ${top}`:`${list.format(ahead)} ${ahead.length>1?'lead':'leads'} with ${top}`)+'. First to 7 wins.';
+  show('screen race '+kind(),`<h1 class="say" aria-live="polite">Everyone is locked in…</h1><div class="lanes" style="--n:${P.length}">${P.map((p,i)=>`<div class="lane" style="--c:${p.c};--s:${old[i]}"><div class="flip"><b>?</b><i>${R.o[p.pick].e}</i></div><div class="run"><p><b>${esc(p.name)}</b><em>+${p.gain}</em><span>${old[i]}</span></p><div class="bar"><s></s>${face(p)}</div></div></div>`).join('')}</div>
+<p class="lead">First to 7 wins.</p><div class="row"><button class="go" data-go="${top>6?'win':'next'}">${top>6?'See who won':'Next round'}${H>1&&top<7?`<small>${esc(P[(start+H-1)%H].name)} picks first</small>`:''}</button><button class="end" data-go="home">End</button></div>`);
+  const el=app.firstChild,put=(s,t)=>{el.querySelector(s).textContent=t};
+  setTimeout(()=>el.classList.add('on'),800);
+  setTimeout(()=>{
+    el.classList.add('done');put('.say',say);put('.lead',lead);
+    el.querySelectorAll('.lane').forEach((l,i)=>{const s=P[i].score;l.classList.toggle('hit',P[i].gain>0);l.classList.toggle('top',top>0&&s==top);l.style.setProperty('--s',Math.min(7,s));l.querySelector('span').textContent=s});
+  },1600);
+}
+function win(){
+  const top=Math.max(...P.map(p=>p.score)),w=P.filter(p=>p.score==top),bits=Array.from({length:50},(_,i)=>`<i style="left:${Math.random()*100}%;background:${COL[i%8]};animation-delay:-${Math.random()*4}s"></i>`).join('');
+  show('screen win',`${bits}<div class="bigs">${w.map(p=>`<div class="big">${face(p)}</div>`).join('')}</div><h1>${esc(list.format(w.map(p=>p.name)))} win${w.length>1?'':'s'}!</h1><p>${top} points after ${R.n} rounds</p><button class="go" data-go="again">Play again</button><button class="go alt" data-go="home">Change players or pack</button>`,`--bg:${w[0].c};--w:${w.length}`);
+}
+app.onclick=e=>{
+  const b=e.target.closest('button'),d=b&&b.dataset;if(!b||lock)return;
+  if(d.step){H=Math.min(8,Math.max(1,H+Number(d.step)));seats()}
+  else if(d.pack){pack=d.pack;begin()}
+  else if(b.matches('.end:not(.sure)')){b.classList.add('sure');b.textContent='Sure?'}
+  else if(d.go)({ask,next:round,win,again:begin,home})[d.go]();
+  else if(performance.now()-shown>300){lock=true;mover().pick=Number(d.pick);b.parentNode.classList.add('shut');setTimeout(()=>{lock=false;++turn<H?cover():reveal()},220)}
+};
+app.oninput=e=>{names[e.target.dataset.i]=e.target.value};app.addEventListener('focusin',e=>{if(e.target.select)e.target.select()});
+home();
+</script></body></html>
