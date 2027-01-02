@@ -119,7 +119,7 @@ var SYS = (function () {
   function resetTo(s, n) { n.el = 0; n.to = TMIN + Math.floor(s.r() * (TMAX - TMIN)); }
   function lastTerm(n) { return n.log.length ? n.log[n.log.length - 1].term : 0; }
   function stepDown(s, n, term) { n.term = term; n.state = 'follower'; n.voted = null; n.votes = 0; }
-  function becomeLeader(s, n) { n.state = 'leader'; n.leader = n.id; n.next = s.nodes.map(function () { return n.log.length; }); n.match = s.nodes.map(function () { return -1; }); n.hb = HB; s.events.push({ t: s.t, k: 'leader', id: n.id, term: n.term });
+  function becomeLeader(s, n) { n.state = 'leader'; n.leader = n.id; n.next = s.nodes.map(function () { return n.log.length; }); n.match = s.nodes.map(function () { return -1; }); n.hb = HB; n.heard = {}; n.since = s.t; s.events.push({ t: s.t, k: 'leader', id: n.id, term: n.term });
     if (s.leaders[n.term] !== undefined && s.leaders[n.term] !== n.id) s.events.push({ t: s.t, k: 'SAFETY', term: n.term }); s.leaders[n.term] = n.id; }
   function appendTo(s, L, p) { var prev = L.next[p] - 1; send(s, { type: 'AE', from: L.id, to: p, term: L.term, prev: prev, prevTerm: prev >= 0 ? L.log[prev].term : 0, entries: L.log.slice(prev + 1).map(function (e) { return { term: e.term, cmd: e.cmd }; }), lc: L.commit }); }
   function raftStep(s) {
@@ -129,7 +129,8 @@ var SYS = (function () {
     due.forEach(function (m) { var n = s.nodes[m.to]; if (!n.alive || !s.nodes[m.from] || cut(s, m.from, m.to)) return; handle(s, n, m); });
     s.nodes.forEach(function (n) {
       if (!n.alive) return;
-      if (n.state === 'leader') { if (++n.hb >= HB) { n.hb = 0; s.nodes.forEach(function (p) { if (p.id !== n.id) appendTo(s, n, p.id); }); } return; }
+      if (n.state === 'leader') { if (n.heard) { var reach = 1; s.nodes.forEach(function (p) { if (p.id !== n.id && s.t - (n.heard[p.id] || -1e9) <= TMAX) reach++; }); if (reach < maj(s) && s.t - n.since > TMAX) { n.state = 'follower'; n.leader = null; resetTo(s, n); s.events.push({ t: s.t, k: 'stepdown', id: n.id, term: n.term }); return; } }
+        if (++n.hb >= HB) { n.hb = 0; s.nodes.forEach(function (p) { if (p.id !== n.id) appendTo(s, n, p.id); }); } return; }
       if (++n.el >= n.to) { // start election
         n.state = 'candidate'; n.term++; n.voted = n.id; n.votes = 1; n.leader = null; resetTo(s, n); s.events.push({ t: s.t, k: 'elect', id: n.id, term: n.term });
         s.nodes.forEach(function (p) { if (p.id !== n.id) send(s, { type: 'RV', from: n.id, to: p.id, term: n.term, li: n.log.length - 1, lt: lastTerm(n) }); });
@@ -156,6 +157,7 @@ var SYS = (function () {
       send(s, { type: 'AER', from: n.id, to: m.from, term: n.term, ok: true, mi: last });
     } else if (m.type === 'AER') {
       if (n.state !== 'leader' || m.term !== n.term) return;
+      if (n.heard) n.heard[m.from] = s.t;
       if (m.ok) { n.match[m.from] = Math.max(n.match[m.from], m.mi); n.next[m.from] = n.match[m.from] + 1; }
       else { n.next[m.from] = Math.max(0, n.next[m.from] - 1); appendTo(s, n, m.from); }
       for (var N = n.log.length - 1; N > n.commit; N--) {
@@ -169,6 +171,7 @@ var SYS = (function () {
   function raftClient(s) { var L = raftLeader(s); if (!L) return null; var c = String.fromCharCode(65 + (s.cmd++ % 26)) + (s.cmd > 26 ? Math.floor((s.cmd - 1) / 26) : ''); L.log.push({ term: L.term, cmd: c }); L.hb = HB; return c; }
   function raftCrash(s, i) { var n = s.nodes[i]; n.alive = false; n.state = 'follower'; n.votes = 0; n.leader = null; s.events.push({ t: s.t, k: 'crash', id: i }); }
   function raftRestart(s, i) { var n = s.nodes[i]; n.alive = true; n.state = 'follower'; n.commit = -1; resetTo(s, n); s.events.push({ t: s.t, k: 'restart', id: i }); }
+  function raftGroups(s) { var g = {}; s.nodes.forEach(function (n) { if (!n.alive) return; var k = s.part ? s.part[n.id] : 0; g[k] = (g[k] || 0) + 1; }); return Object.keys(g).map(function (k) { return g[k]; }); }
   function raftPartition(s, groups) { s.part = groups; } // e.g. [0,0,1,1,1] or null
 
   // =============== SLOW WORKERS ===============
@@ -219,7 +222,7 @@ var SYS = (function () {
   function workRun(opt, slow, steps) { var s = workNew(opt); if (slow) slow.forEach(function (x) { s.workers[x[0]].speed = x[1]; }); var n = 0; while (s.finished === null && n++ < (steps || 20000)) workStep(s); return s; }
 
   return { rng: rng, cacheRun: cacheRun, POLICIES: POLICIES, SEQ: SEQ,
-    raftNew: raftNew, raftStep: raftStep, raftClient: raftClient, raftCrash: raftCrash, raftRestart: raftRestart, raftPartition: raftPartition, raftLeader: raftLeader, HB: HB, TMIN: TMIN, TMAX: TMAX,
+    raftNew: raftNew, raftStep: raftStep, raftClient: raftClient, raftCrash: raftCrash, raftRestart: raftRestart, raftPartition: raftPartition, raftLeader: raftLeader, raftGroups: raftGroups, HB: HB, TMIN: TMIN, TMAX: TMAX,
     workNew: workNew, workStep: workStep, workRun: workRun, stragglers: stragglers, BEAT: BEAT, DEAD: DEAD };
 })();
 
@@ -229,6 +232,7 @@ var SYS = (function () {
 'use strict';
 var $=function(id){return document.getElementById(id)};
 var svg=$('svg'),NS='http://www.w3.org/2000/svg';
+svg.addEventListener('pointerdown',function(e){if(cur!==raft||!raft.free)return;var g=e.target.closest&&e.target.closest('[data-node]');if(!g)return;e.preventDefault();raft.tap(+g.getAttribute('data-node'));draw()});
 function el(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;(parent||svg).appendChild(e);return e}
 function clear(){while(svg.firstChild)svg.removeChild(svg.firstChild)}
 var W=600;function setW(){W=innerWidth<560?400:600}setW();addEventListener('resize',function(){setW();if(cur)draw()});
@@ -244,19 +248,19 @@ var raft={id:'raft',title:'Raft',sub:'agreeing on one log',h:460,s:null,tps:28,
   {t:'Terms: numbered rounds',p:['Each election starts a new term, the number inside each server. A server that sees a higher term immediately steps down and follows.','That\'s how an old leader that wakes up after a crash learns it\'s out of date. Crash the leader and watch the term go up.'],setup:function(){raft.reset(7,false,300)},acts:[['Crash the leader','warn',function(){raft.crashLeader()}],['Restart crashed servers','',function(){raft.restartAll()}]]},
   {t:'Copying the log',p:['Clients send commands to the leader. The leader adds each one to its log (outlined box) and sends it to the others with the next heartbeat.','Once a majority has stored it, the entry is committed (filled box). Committed entries are never lost, whatever crashes later.'],setup:function(){raft.reset(9,false,300)},acts:[['Send a command','hot',function(){raft.client()}],['Send 3 commands','',function(){raft.client();raft.client();raft.client()}]]},
   {t:'Crashes and network splits',p:['Crash the leader after a few commits: a new leader is elected and it still has every committed entry.','Split the network 2 | 3: the side with 2 servers can\'t reach a majority, so it can\'t commit anything. The side with 3 elects its own leader and carries on. Heal it and the minority catches up.'],setup:function(){raft.reset(12,false,300);for(var i=0;i<3;i++){raft.client();raft.run(60)}},acts:[['Send a command','hot',function(){raft.client()}],['Crash the leader','warn',function(){raft.crashLeader()}],['Split the network','warn',function(){raft.split()}],['Heal','',function(){raft.heal()}]]},
-  {t:'Your turn',p:['Tap any server to crash or restart it. Try crashing 3 of the 5: with no majority, nothing new can commit until one comes back.'],setup:function(){raft.reset(21,false,300)},acts:[['Send a command','hot',function(){raft.client()}],['Split the network','warn',function(){raft.split()}],['Heal','',function(){raft.heal()}],['Restart all','',function(){raft.restartAll()}]]}
+  {t:'Your turn',p:['Tap any server to crash or restart it. Try crashing 3 of the 5: with no majority, nothing new can commit until one comes back.','Combine it with a split: three servers up but spread across both sides still can\'t elect anyone. A leader cut off from the majority steps down on its own, and the line under the picture says what\'s blocking an election.'],setup:function(){raft.reset(21,false,300)},acts:[['Send a command','hot',function(){raft.client()}],['Split the network','warn',function(){raft.split()}],['Heal','',function(){raft.heal()}],['Restart all','',function(){raft.restartAll()}]]}
  ],
  reset:function(seed,fresh,pre){raft.s=SYS.raftNew(seed);if(pre)raft.run(pre);raft.tick=raft.s.t},
  run:function(n){for(var i=0;i<n;i++)SYS.raftStep(raft.s)},
  step:function(){SYS.raftStep(raft.s)},
  client:function(){var c=SYS.raftClient(raft.s);note(c?'Command '+c+' sent to the leader S'+(SYS.raftLeader(raft.s).id+1)+'.':'No leader right now, so the command is refused. Wait for an election.')},
  crashLeader:function(){var L=SYS.raftLeader(raft.s);if(!L){note('There\'s no leader right now.');return}SYS.raftCrash(raft.s,L.id);note('S'+(L.id+1)+' crashed. Watch the rings: whoever runs out first starts an election.')},
- restartAll:function(){raft.s.nodes.forEach(function(n){if(!n.alive)SYS.raftRestart(raft.s,n.id)});note('Crashed servers are back. They rejoin as followers and catch up from the leader.')},
+ restartAll:function(){raft.s.nodes.forEach(function(n){if(!n.alive)SYS.raftRestart(raft.s,n.id)});note('Crashed servers are back. They rejoin as followers and catch up from the leader.'+(raft.s.part?' The network is still split: press Heal to join the two sides.':''))},
  split:function(){var L=SYS.raftLeader(raft.s),a=L?L.id:0,g=raft.s.nodes.map(function(n){return n.id===a||n.id===(a+1)%5?0:1});SYS.raftPartition(raft.s,g);note('Network split: S'+(a+1)+' and S'+((a+1)%5+1)+' are cut off from the other three.')},
  heal:function(){SYS.raftPartition(raft.s,null);note('Network healed. Everyone can talk again.')},
  pos:function(i){var a=-Math.PI/2+i*2*Math.PI/5;return{x:W/2+Math.cos(a)*118,y:150+Math.sin(a)*112}},
- tap:function(i){var n=raft.s.nodes[i];if(n.alive)SYS.raftCrash(raft.s,i);else SYS.raftRestart(raft.s,i);note('S'+(i+1)+(n.alive?' restarted.':' crashed.'))},
- clock:function(){var L=SYS.raftLeader(raft.s);return 'tick '+raft.s.t+(L?' · leader S'+(L.id+1)+', term '+L.term:' · no leader')},
+ tap:function(i){var n=raft.s.nodes[i],was=n.alive;if(was)SYS.raftCrash(raft.s,i);else SYS.raftRestart(raft.s,i);var up=raft.s.nodes.filter(function(x){return x.alive}).length;note('S'+(i+1)+(was?' crashed.':' restarted.')+' '+up+' of 5 servers up'+(up<3?': no majority, so nothing new can commit.':'.'))},
+ clock:function(){var s=raft.s,L=SYS.raftLeader(s),g=SYS.raftGroups(s),big=Math.max.apply(null,g.concat([0]));return 'tick '+s.t+(L?' · leader S'+(L.id+1)+', term '+L.term:' · no leader')+(big<3?' · largest group that can talk: '+big+' of 5, needs 3':L?'':' · electing…')},
  draw:function(){
   var s=raft.s;clear();svg.setAttribute('viewBox','0 0 '+W+' 460');
   if(s.part){el('text',{x:W/2,y:22,'text-anchor':'middle','font-size':13,fill:C.dead,'font-weight':700},null,'network split')}
@@ -266,7 +270,7 @@ var raft={id:'raft',title:'Raft',sub:'agreeing on one log',h:460,s:null,tps:28,
    el('circle',{cx:x,cy:y,r:r,fill:m.type.length===3?'#fff':col,stroke:col,'stroke-width':2,opacity:blocked?.25:1})});
   // nodes
   s.nodes.forEach(function(n,i){var p=raft.pos(i),col=!n.alive?C.dead:n.state==='leader'?C.lead:n.state==='candidate'?C.cand:C.fol;
-   var g=el('g',{style:'cursor:pointer'});g.addEventListener('click',function(){if(raft.free)raft.tap(i)});
+   var g=el('g',{style:'cursor:'+(raft.free?'pointer':'default'),'data-node':i});
    if(s.part)el('circle',{cx:p.x,cy:p.y,r:44,fill:s.part[i]?'#e8eefc':'#fbeee0'},g);
    el('circle',{cx:p.x,cy:p.y,r:36,fill:'none',stroke:C.soft,'stroke-width':5},g);
    if(n.alive&&n.state!=='leader'){var f=Math.min(1,n.el/n.to),len=2*Math.PI*36;el('circle',{cx:p.x,cy:p.y,r:36,fill:'none',stroke:col,'stroke-width':5,'stroke-dasharray':(len*(1-f))+' '+len,transform:'rotate(-90 '+p.x+' '+p.y+')','stroke-linecap':'round'},g)}
