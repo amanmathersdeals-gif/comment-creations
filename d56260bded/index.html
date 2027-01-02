@@ -75,7 +75,7 @@ h1 span{display:block;color:var(--gold)}
 /* Gravity Par: slingshot a comet past planets into a wormhole. World is 900 x 1400; time only moves while the ball flies, so the aim preview is exact. */
 var GP = (function () {
   'use strict';
-  var W = 900, H = 1400, DT = 1 / 120, FLIGHT = 5, VMAX = 950, BALL = 10, MARGIN = 160, G = 1;
+  var W = 900, H = 1400, DT = 1 / 120, FLIGHT = 7, VMAX = 560, BALL = 10, MARGIN = 160, G = 3.5;
   // body: {x,y,r,m,kind:'planet'|'moon'|'rock'|'hole'(black hole), orbit:{cx,cy,R,w,a0} | {around:i,R,w,a0}}
   var LEVELS = [
     { name: 'First fling', par: 1, tee: [450, 1180], cup: [450, 330], tip: 'Drag back from anywhere and let go. The dots show where the comet starts to go.', bodies: [] },
@@ -176,7 +176,7 @@ var SND={shoot:function(p){tone(180+p*300,.25,'triangle',.12,600+p*500)},crash:f
 // ---------- game flow ----------
 function unlocked(i){return i===0||save.best[i-1]!==undefined}
 function play(i){g=GP.start(i);waitTo=0;$('waitB').style.display=g.lv.bodies.some(function(b){return b.orbit})?'block':'none';aim=null;flight=null;trail=[];fx=[];hideAll();hud();tip(g.lv.tip,false,6500);draw()}
-function hud(){if(!g)return;$('hole').innerHTML='<b>'+(g.i+1)+'</b> '+g.lv.name+' · Par '+g.lv.par;$('hole').setAttribute('aria-label','Hole '+(g.i+1)+', '+g.lv.name+', par '+g.lv.par);$('strk').innerHTML='Shots <b>'+g.strokes+'</b>';$('snd').textContent=save.mute?'🔇':'🔊';$('snd').setAttribute('aria-label',save.mute?'Sound off':'Sound on')}
+function hud(){if(!g)return;$('hole').innerHTML='<b>'+(g.i+1)+'</b> '+g.lv.name+' · Par '+g.lv.par;$('hole').setAttribute('aria-label','Hole '+(g.i+1)+', '+g.lv.name+', par '+g.lv.par);var pend=flight&&(flight.r.result==='crash'||flight.r.result==='out')?1:0;$('strk').innerHTML='Shots <b>'+(g.strokes-pend)+'</b>';$('snd').textContent=save.mute?'🔇':'🔊';$('snd').setAttribute('aria-label',save.mute?'Sound off':'Sound on')}
 var tipT=0;function tip(t,keep,ms){var e=$('tip');e.textContent=t;e.style.opacity=1;clearTimeout(tipT);if(!keep)tipT=setTimeout(function(){e.style.opacity=0},ms||3200)}
 function hideAll(){$('menu').classList.remove('on');$('card').classList.remove('on')}
 function menu(){hideAll();$('menu').classList.add('on');var tot=0,par=0,done=0,next=-1;
@@ -199,10 +199,10 @@ function finish(){$('tip').style.opacity=0;$('waitB').style.display='none';var s
 // ---------- aiming ----------
 function shotFrom(a){var ang=a.ang,pow=a.pow;SND.shoot(pow);var x0=g.x,y0=g.y,t0=g.t,r=GP.shoot(g,ang,pow);
  flight={r:r,x0:x0,y0:y0,t0:t0,i:0,speed:1};trail=[];aim=null;kbAim=null;$('pow').style.display='none';hud()}
-function preview(a){var v=GP.launch(a.ang,a.pow);return GP.fly(g.lv,g.x,g.y,v[0],v[1],g.t,.75,3)}
+function preview(a){var v=GP.launch(a.ang,a.pow);return GP.fly(g.lv,g.x,g.y,v[0],v[1],g.t,1.3,4)}
 var drag=null;
 cv.addEventListener('pointerdown',function(e){au();if(!g||g.done||g.t<waitTo)return;if(flight){flight.speed=4;return}cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY};aim=null});
-cv.addEventListener('pointermove',function(e){if(!drag)return;var dx=drag.x-e.clientX,dy=drag.y-e.clientY,len=Math.hypot(dx,dy),full=Math.min(cw,ch)*.34;
+cv.addEventListener('pointermove',function(e){if(!drag)return;var dx=drag.x-e.clientX,dy=drag.y-e.clientY,len=Math.hypot(dx,dy),full=Math.min(cw,ch)*.46;
  if(len<10){aim=null;$('pow').style.display='none';return}var d=dirS2W(dx,dy);aim={ang:Math.atan2(d[1],d[0]),pow:Math.min(1,len/full)};
  var p=$('pow');p.style.display='block';p.style.left=(e.clientX+16)+'px';p.style.top=(e.clientY-30)+'px';p.textContent=Math.round(aim.pow*100)+'%';p.style.color=aim.pow>.95?'#ff8a7a':'#fff'});
 function up(){if(!drag)return;drag=null;$('pow').style.display='none';if(aim&&aim.pow>=.05){shotFrom(aim);$('tip').style.opacity=0}else{aim=null;tip('Drag further back to shoot. Let go near where you started to cancel.')}}
@@ -293,7 +293,7 @@ window.__gp={g:function(){return g},play:play,menu:menu,shoot:function(a,p){shot
 <button id="cg-btn" type="button" aria-haspopup="dialog" aria-controls="cg-pop"><b style="font-size:19px;font-weight:900" aria-hidden="true">?</b>Guide</button>
 <div id="cg-pop" role="dialog" aria-modal="true" aria-labelledby="cg-h"><div id="cg-card">
 <button id="cg-x" type="button" aria-label="Close guide">✕</button>
-<h2 id="cg-h">How to play Gravity Par</h2><ol><li>Press anywhere and drag back, like a slingshot. The further you pull, the harder the shot. Let go to shoot.</li><li>The dotted line shows where your comet starts to go, bent by every planet’s gravity. Moving planets stay still while you aim.</li><li>Sink the comet in the swirling wormhole. Fewer shots than par earns 3 stars.</li><li>Hit a planet or rock, or fly off into space, and you get a penalty shot and try again from the same spot.</li><li>If the comet runs out of steam, your next shot starts from wherever it stopped.</li><li>Tap during a flight to speed it up. On a keyboard: arrows aim and set power, Space shoots.</li></ol>
+<h2 id="cg-h">How to play Gravity Par</h2><ol><li>Press anywhere and drag back, like a slingshot. The further you pull, the harder the shot. Let go to shoot.</li><li>The dotted line shows where your comet starts to go, bent by every planet’s gravity. Moving planets stay still while you aim.</li><li>Sink the comet in the swirling wormhole. Fewer shots than par earns 3 stars.</li><li>Hit a planet or rock, or fly off into space, and you get a penalty shot and try again from the same spot.</li><li>If the comet runs out of steam, your next shot starts from wherever it stopped. On holes with moving moons or planets, tap ⏳ Wait to let them move on first.</li><li>Tap during a flight to speed it up. On a keyboard: arrows aim and set power, Space shoots.</li></ol>
 <button id="cg-ok" type="button">Got it</button>
 <small>Made by Claude, an AI, from an Instagram comment.</small>
 </div></div>
