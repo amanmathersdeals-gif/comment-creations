@@ -1,0 +1,462 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#243049">
+<title>Saanp Shatranj: chess with a hungry snake</title>
+<style>
+:root{--night:#243049;--deep:#18203a;--lt:#e3e7ee;--dk:#8796ad;--gold:#d8a31a;--band:#3a2a12;--hi:#f6d365;--red:#e0533d;--txt:#f3f5fa;--soft:#aab4c8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:var(--night);color:var(--txt);font:16px/1.4 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+header{width:100%;max-width:560px;padding:calc(14px + env(safe-area-inset-top)) 16px 8px}
+header h1{font-size:26px;font-weight:800;letter-spacing:-.3px;padding-right:110px}
+header h1 span{color:var(--gold)}
+header p{color:var(--soft);font-size:14px;padding-right:100px}
+.wrap{width:100%;max-width:560px;padding:0 10px calc(16px + env(safe-area-inset-bottom))}
+.side{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:4px 4px;font-size:14px;color:var(--soft)}
+.side b{color:var(--txt);font-size:15px}
+.side .cap{display:flex;flex-wrap:wrap;gap:0;justify-content:flex-end}
+.side .cap svg{width:20px;height:20px}
+.turn{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:middle;background:transparent}
+.side.on .turn{background:var(--gold);box-shadow:0 0 0 3px rgba(216,163,26,.3)}
+#board{position:relative;width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border-radius:8px;overflow:hidden;box-shadow:0 0 0 4px var(--deep),0 10px 30px rgba(0,0,0,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sq{position:relative;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--lt)}
+.sq.d{background:var(--dk)}
+.sq.last{box-shadow:inset 0 0 0 100px rgba(246,211,101,.38)}
+.sq.sel{box-shadow:inset 0 0 0 100px rgba(246,211,101,.7)}
+.sq.chk{background:radial-gradient(circle,#ff6a4d 0,#e0533d 45%,transparent 75%)}
+.sq .coord{position:absolute;font-size:10px;font-weight:700;opacity:.7;pointer-events:none}
+.sq .coord.f{right:3px;bottom:1px}.sq .coord.r{left:3px;top:1px}
+.sq.d .coord{color:var(--lt)}.sq:not(.d) .coord{color:var(--dk)}
+.sq svg.pc{width:88%;height:88%;pointer-events:none;position:relative;z-index:2}
+.sq .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(24,32,58,.35);z-index:3;pointer-events:none}
+.sq .ring{position:absolute;inset:6%;border-radius:50%;border:5px solid rgba(24,32,58,.35);z-index:3;pointer-events:none}
+.sq .ring.hit{border-color:var(--red)}
+.sq .aim{position:absolute;inset:0;border:3px dashed var(--red);z-index:1;pointer-events:none;opacity:.9}
+#snake{position:absolute;inset:0;pointer-events:none;z-index:4}
+.status{margin:12px 2px 0;background:var(--deep);border-radius:12px;padding:10px 12px;min-height:64px}
+.status b{display:block;font-size:17px}
+.status small{color:var(--soft);font-size:14px}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns button{flex:1;height:46px;border-radius:12px;border:2px solid #3b4a6b;background:transparent;font-weight:700}
+.btns button.main{background:var(--gold);border-color:var(--gold);color:var(--deep)}
+.moves{margin-top:10px;font-size:13px;color:var(--soft);max-height:66px;overflow:auto;line-height:1.6}
+dialog{border:0;border-radius:16px;background:#fff;color:var(--deep);max-width:min(92vw,420px);width:100%;margin:auto;padding:0}
+dialog::backdrop{background:rgba(10,14,28,.7)}
+.dlg{padding:18px;display:flex;flex-direction:column;gap:10px}
+.dlg h2{font-size:21px}
+.dlg p{font-size:14px;color:#56627d}
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick button{height:52px;border-radius:12px;border:2px solid #cfd6e3;background:#fff;font-weight:700;text-align:left;padding:0 14px;display:flex;align-items:center;justify-content:space-between}
+.pick button small{font-weight:500;color:#56627d}
+.pick button.on{border-color:var(--night);background:#eef1f7}
+.go{height:52px;border:0;border-radius:12px;background:var(--night);color:#fff;font-weight:800;font-size:17px}
+.promo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.promo button{aspect-ratio:1;border-radius:12px;border:2px solid #cfd6e3;background:var(--lt)}
+.promo svg{width:80%;height:80%}
+.foot{margin-top:16px;text-align:center;font-size:12px;color:var(--soft)}
+.foot a{color:var(--gold)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:-3px}
+@media (min-width:700px) and (min-height:760px){header h1{font-size:30px}}
+@media (orientation:landscape) and (max-height:560px){body{padding-right:118px;flex-direction:row;align-items:flex-start;justify-content:center;gap:16px}header{max-width:300px}.wrap{max-width:min(92vh,560px)}}
+</style>
+</head>
+<body>
+<header><h1>Saanp <span>Shatranj</span></h1><p>Chess, with a hungry snake on the board.</p></header>
+<div class="wrap">
+<div class="side" id="sideB"><span><i class="turn"></i><b id="nameB">Black</b></span><span class="cap" id="capB"></span></div>
+<div id="board" role="grid" aria-label="Chess board"></div>
+<div class="side" id="sideW"><span><i class="turn"></i><b id="nameW">White</b></span><span class="cap" id="capW"></span></div>
+<div class="status" id="status" aria-live="polite"></div>
+<div class="btns"><button id="undo">↶ Undo</button><button class="main" id="newg">New game</button></div>
+<div class="moves" id="moves"></div>
+<p class="foot">Made by Claude, an AI, for the Instagram comments. More apps at <a href="https://amanmathersdeals-gif.github.io" rel="noopener">amanmathersdeals-gif.github.io</a></p>
+</div>
+
+<dialog id="dNew"><div class="dlg">
+<h2>New game</h2>
+<p>The snake moves one square after each round, eats the nearest piece it can reach, and never eats a king. Hit its head to shorten it.</p>
+<div class="pick" id="modes">
+<button data-m="2p" class="on">Two players <small>pass this phone</small></button>
+<button data-m="easy">Vs computer: easy <small>you play White</small></button>
+<button data-m="hard">Vs computer: hard <small>you play White</small></button>
+</div>
+<button class="go" id="startG">Start</button>
+</div></dialog>
+
+<dialog id="dPromo"><div class="dlg"><h2>Promote your pawn</h2><div class="promo" id="promo"></div></div></dialog>
+
+<script>
+/* Saanp Shatranj: chess with a hungry snake on the board. Rules engine, no page code, so Node can test it.
+   Squares 0..63, index = row*8 + col, row 0 is rank 8 (black's back rank). White pieces upper case, black lower case. */
+var SC = (function () {
+  'use strict';
+  var VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  var N = [-17, -15, -10, -6, 6, 10, 15, 17], KD = [-9, -8, -7, -1, 1, 7, 8, 9];
+  var rowOf = function (s) { return s >> 3; }, colOf = function (s) { return s & 7; };
+  var isW = function (p) { return p && p === p.toUpperCase(); };
+  var colorOf = function (p) { return p ? (isW(p) ? 'w' : 'b') : null; };
+  var MAXLEN = 9, STUN = 1, AWAY = 3;
+
+  function start(opts) {
+    opts = opts || {};
+    var b = 'rnbqkbnrpppppppp' + Array(33).join(' ') + 'PPPPPPPPRNBQKBNR';
+    var s = { b: b.split('').map(function (c) { return c === ' ' ? '' : c; }), turn: 'w', castle: { K: 1, Q: 1, k: 1, q: 1 }, ep: -1, ply: 0, half: 0,
+      snake: opts.noSnake ? { body: [], stun: 0, gone: 1e9 } : { body: [35, 34, 33], stun: 1, gone: 0 }, log: [] };
+    // snake starts in the middle rows: e4? no, rows 3-4 are empty. head d4 (35), body c4, b4
+    return s;
+  }
+  function fromFEN(fen, snake) {
+    var p = fen.split(' '), rows = p[0].split('/'), b = [];
+    rows.forEach(function (r) { for (var i = 0; i < r.length; i++) { var c = r[i]; if (/\d/.test(c)) for (var k = 0; k < +c; k++) b.push(''); else b.push(c); } });
+    var ep = -1; if (p[3] && p[3] !== '-') ep = (8 - +p[3][1]) * 8 + (p[3].charCodeAt(0) - 97);
+    return { b: b, turn: p[1] || 'w', castle: { K: +/K/.test(p[2]), Q: +/Q/.test(p[2]), k: +/k/.test(p[2]), q: +/q/.test(p[2]) }, ep: ep, ply: 0, half: 0, snake: snake || { body: [], stun: 0, gone: 1e9 }, log: [] };
+  }
+  function clone(s) { return { b: s.b.slice(), turn: s.turn, castle: { K: s.castle.K, Q: s.castle.Q, k: s.castle.k, q: s.castle.q }, ep: s.ep, ply: s.ply, half: s.half, snake: { body: s.snake.body.slice(), stun: s.snake.stun, gone: s.snake.gone }, log: s.log }; }
+  function snakeAt(s, sq) { return s.snake.body.indexOf(sq); }
+  function blocked(s, sq) { return !!s.b[sq] || snakeAt(s, sq) >= 0; }
+
+  function attacked(s, sq, by) {
+    var b = s.b, r = rowOf(sq), c = colOf(sq), i, t, p;
+    // pawns
+    var pr = by === 'w' ? r + 1 : r - 1, pw = by === 'w' ? 'P' : 'p';
+    if (pr >= 0 && pr < 8) { if (c > 0 && b[pr * 8 + c - 1] === pw) return true; if (c < 7 && b[pr * 8 + c + 1] === pw) return true; }
+    var kn = by === 'w' ? 'N' : 'n', kg = by === 'w' ? 'K' : 'k';
+    for (i = 0; i < 8; i++) { t = sq + N[i]; if (t >= 0 && t < 64 && Math.abs(colOf(t) - c) <= 2 && b[t] === kn) return true; }
+    for (i = 0; i < 8; i++) { t = sq + KD[i]; if (t >= 0 && t < 64 && Math.abs(colOf(t) - c) <= 1 && b[t] === kg) return true; }
+    var dirs = [[-1, 0, 'rq'], [1, 0, 'rq'], [0, -1, 'rq'], [0, 1, 'rq'], [-1, -1, 'bq'], [-1, 1, 'bq'], [1, -1, 'bq'], [1, 1, 'bq']];
+    for (i = 0; i < 8; i++) {
+      var dr = dirs[i][0], dc = dirs[i][1], rr = r + dr, cc = c + dc;
+      while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+        t = rr * 8 + cc;
+        if (snakeAt(s, t) >= 0) break;
+        p = b[t];
+        if (p) { if (colorOf(p) === by && dirs[i][2].indexOf(p.toLowerCase()) >= 0) return true; break; }
+        rr += dr; cc += dc;
+      }
+    }
+    return false;
+  }
+  function kingSq(s, col) { var k = col === 'w' ? 'K' : 'k'; return s.b.indexOf(k); }
+  function inCheck(s, col) { var k = kingSq(s, col); return k >= 0 && attacked(s, k, col === 'w' ? 'b' : 'w'); }
+
+  // pseudo-legal moves: {from,to,promo?,castle?,ep?,hit?}
+  function pseudo(s, col) {
+    var out = [], b = s.b, head = s.snake.body.length ? s.snake.body[0] : -1;
+    function add(f, t, extra) { var m = { from: f, to: t }; if (extra) for (var k in extra) m[k] = extra[k]; out.push(m); }
+    function target(f, t) { // returns true if can continue sliding
+      if (t === head) { add(f, t, { hit: 1 }); return false; }
+      if (snakeAt(s, t) >= 0) return false;
+      var p = b[t]; if (!p) { add(f, t); return true; }
+      if (colorOf(p) !== col && p.toLowerCase() !== 'k') add(f, t, { cap: p });
+      return false;
+    }
+    for (var f = 0; f < 64; f++) {
+      var p = b[f]; if (!p || colorOf(p) !== col) continue;
+      var t = p.toLowerCase(), r = rowOf(f), c = colOf(f), i, to;
+      if (t === 'p') {
+        var dir = col === 'w' ? -1 : 1, startRow = col === 'w' ? 6 : 1, lastRow = col === 'w' ? 0 : 7, one = f + dir * 8;
+        var pushP = function (from, dest, extra) { if (rowOf(dest) === lastRow) ['q', 'r', 'b', 'n'].forEach(function (pr) { var e = { promo: pr }; if (extra) for (var k in extra) e[k] = extra[k]; add(from, dest, e); }); else add(from, dest, extra); };
+        if (one >= 0 && one < 64 && !blocked(s, one)) { pushP(f, one); var two = one + dir * 8; if (r === startRow && !blocked(s, two)) add(f, two, { dbl: 1 }); }
+        [-1, 1].forEach(function (dc) { var cc = c + dc; if (cc < 0 || cc > 7) return; var d = f + dir * 8 + dc; if (d < 0 || d > 63) return;
+          if (d === head) pushP(f, d, { hit: 1 });
+          else if (b[d] && colorOf(b[d]) !== col && b[d].toLowerCase() !== 'k') pushP(f, d, { cap: b[d] });
+          else if (d === s.ep && !b[d] && snakeAt(s, d) < 0) add(f, d, { ep: 1 }); });
+      } else if (t === 'n') {
+        for (i = 0; i < 8; i++) { to = f + N[i]; if (to >= 0 && to < 64 && Math.abs(colOf(to) - c) <= 2) target(f, to); }
+      } else if (t === 'k') {
+        for (i = 0; i < 8; i++) { to = f + KD[i]; if (to >= 0 && to < 64 && Math.abs(colOf(to) - c) <= 1) target(f, to); }
+        var home = col === 'w' ? 60 : 4, opp = col === 'w' ? 'b' : 'w';
+        if (f === home && !attacked(s, f, opp)) {
+          var K = col === 'w' ? 'K' : 'k', Q = col === 'w' ? 'Q' : 'q', R = col === 'w' ? 'R' : 'r';
+          if (s.castle[K] && b[home + 3] === R && !blocked(s, home + 1) && !blocked(s, home + 2) && !attacked(s, home + 1, opp) && !attacked(s, home + 2, opp)) add(f, home + 2, { castle: 'k' });
+          if (s.castle[Q] && b[home - 4] === R && !blocked(s, home - 1) && !blocked(s, home - 2) && !blocked(s, home - 3) && !attacked(s, home - 1, opp) && !attacked(s, home - 2, opp)) add(f, home - 2, { castle: 'q' });
+        }
+      } else {
+        var ds = t === 'r' ? [[-1, 0], [1, 0], [0, -1], [0, 1]] : t === 'b' ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]];
+        ds.forEach(function (d) { var rr = r + d[0], cc = c + d[1]; while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) { if (!target(f, rr * 8 + cc)) break; rr += d[0]; cc += d[1]; } });
+      }
+    }
+    return out;
+  }
+  // board part of a move, no snake step, no turn flip
+  function place(s, m) {
+    var b = s.b, p = b[m.from], col = colorOf(p);
+    if (m.ep) b[m.to + (col === 'w' ? 8 : -8)] = '';
+    b[m.to] = m.promo ? (col === 'w' ? m.promo.toUpperCase() : m.promo) : p; b[m.from] = '';
+    if (m.castle) { var home = col === 'w' ? 60 : 4; if (m.castle === 'k') { b[home + 1] = b[home + 3]; b[home + 3] = ''; } else { b[home - 1] = b[home - 4]; b[home - 4] = ''; } }
+    if (m.hit) { s.snake.body.shift(); if (!s.snake.body.length) { s.snake.gone = AWAY; s.snake.stun = 0; } else s.snake.stun = STUN; }
+  }
+  function legal(s) {
+    var col = s.turn;
+    return pseudo(s, col).filter(function (m) { var t = clone(s); place(t, m); return !inCheck(t, col); });
+  }
+  // ---------- snake ----------
+  function nbrs(sq) { var r = rowOf(sq), c = colOf(sq), o = []; if (r > 0) o.push(sq - 8); if (c < 7) o.push(sq + 1); if (r < 7) o.push(sq + 8); if (c > 0) o.push(sq - 1); return o; }
+  function walkable(s, sq) { var p = s.b[sq]; return snakeAt(s, sq) < 0 && (!p || p.toLowerCase() !== 'k'); }
+  /* plan: returns ordered candidate first steps (best first), and the target it is going for */
+  function snakePlan(s) {
+    var body = s.snake.body; if (!body.length) return { steps: [], target: -1 };
+    var head = body[0], dist = new Array(64).fill(-1), first = new Array(64).fill(-1), q = [];
+    nbrs(head).forEach(function (n) { if (walkable(s, n)) { dist[n] = 1; first[n] = n; q.push(n); } });
+    for (var qi = 0; qi < q.length; qi++) { var u = q[qi]; if (s.b[u]) continue; nbrs(u).forEach(function (n) { if (dist[n] < 0 && walkable(s, n)) { dist[n] = dist[u] + 1; first[n] = first[u]; q.push(n); } }); }
+    var best = -1; for (var i = 0; i < 64; i++) { if (dist[i] < 0 || !s.b[i]) continue; if (best < 0 || dist[i] < dist[best] || (dist[i] === dist[best] && VAL[s.b[i].toLowerCase()] > VAL[s.b[best].toLowerCase()])) best = i; }
+    var cand = nbrs(head).filter(function (n) { return walkable(s, n); });
+    // distance from each neighbour to the target (BFS again from target through walkable empties)
+    var score = {};
+    if (best >= 0) {
+      var d2 = new Array(64).fill(-1), q2 = [best]; d2[best] = 0;
+      for (var k = 0; k < q2.length; k++) { var v = q2[k]; nbrs(v).forEach(function (n) { if (d2[n] < 0 && walkable(s, n) && (!s.b[n] || n === best)) { d2[n] = d2[v] + 1; q2.push(n); } }); }
+      cand.forEach(function (n) { score[n] = n === best ? 0 : d2[n] < 0 ? 99 : d2[n]; });
+    } else cand.forEach(function (n) { var r = rowOf(n), c = colOf(n); score[n] = 50 + Math.abs(r - 3.5) + Math.abs(c - 3.5); });
+    cand.sort(function (a, b2) { return score[a] - score[b2] || a - b2; });
+    return { steps: cand, target: best };
+  }
+  function moveSnake(s, to) {
+    var ate = s.b[to] || null; s.snake.body.unshift(to);
+    if (ate) { s.b[to] = ''; s.ep = -1; if (s.snake.body.length > MAXLEN) s.snake.body.pop(); }
+    else s.snake.body.pop();
+    return ate;
+  }
+  var RESPAWN = [[24, 25], [31, 30], [32, 33], [39, 38], [27, 26], [36, 37]];
+  /* step the snake after `mover` has moved. It never leaves the mover's king in check. Returns {ate, where, moved} */
+  function snakeStep(s, mover) {
+    var sn = s.snake;
+    if (!sn.body.length) {
+      if (sn.gone > 0 && sn.gone < 1e8) { sn.gone--; if (sn.gone === 0) { for (var i = 0; i < RESPAWN.length; i++) { var a = RESPAWN[i][0], b2 = RESPAWN[i][1]; if (!s.b[a] && !s.b[b2]) { sn.body = [a, b2]; if (inCheck(s, mover)) { sn.body = []; continue; } return { back: true }; } } sn.gone = 1; } }
+      return {};
+    }
+    if (sn.stun > 0) { sn.stun--; return { stunned: true }; }
+    var plan = snakePlan(s);
+    for (var k = 0; k < plan.steps.length; k++) {
+      var t = clone(s), ate = moveSnake(t, plan.steps[k]);
+      if (!inCheck(t, mover)) { s.b = t.b; s.snake = t.snake; s.ep = t.ep; return { moved: true, ate: ate, where: plan.steps[k] }; }
+    }
+    return { stuck: true };
+  }
+  function play(s, m) {
+    var t = clone(s), col = t.turn, p = t.b[m.from];
+    var cap = m.cap || (m.ep ? (col === 'w' ? 'p' : 'P') : null);
+    place(t, m);
+    // castling rights
+    if (p === 'K') { t.castle.K = 0; t.castle.Q = 0; } if (p === 'k') { t.castle.k = 0; t.castle.q = 0; }
+    [[63, 'K'], [56, 'Q'], [7, 'k'], [0, 'q']].forEach(function (x) { if (m.from === x[0] || m.to === x[0]) t.castle[x[1]] = 0; });
+    t.ep = m.dbl ? (m.from + m.to) / 2 : -1;
+    var sn = col === 'b' ? snakeStep(t, col) : { waiting: true };
+    [[63, 'K', 'R'], [56, 'Q', 'R'], [7, 'k', 'r'], [0, 'q', 'r']].forEach(function (x) { if (t.b[x[0]] !== x[2]) t.castle[x[1]] = 0; });
+    t.turn = col === 'w' ? 'b' : 'w'; t.ply++;
+    t.half = (p.toLowerCase() === 'p' || cap || m.hit || sn.ate) ? 0 : t.half + 1;
+    t.last = { move: m, piece: p, cap: cap, snake: sn };
+    return t;
+  }
+  function status(s) {
+    var moves = legal(s), chk = inCheck(s, s.turn);
+    var pieces = s.b.filter(Boolean);
+    if (!moves.length) return { over: true, result: chk ? (s.turn === 'w' ? 'b' : 'w') : 'draw', why: chk ? 'checkmate' : 'stalemate', moves: moves, check: chk };
+    if (pieces.length === 2) return { over: true, result: 'draw', why: 'only the kings are left', moves: moves, check: false };
+    if (s.half >= 100) return { over: true, result: 'draw', why: '50 moves with no capture or pawn move', moves: moves, check: chk };
+    return { over: false, moves: moves, check: chk };
+  }
+  function perft(s, d) { if (!d) return 1; var n = 0, ms = legal(s); if (d === 1) return ms.length; ms.forEach(function (m) { var t = clone(s); place(t, m); t.castle = playRights(s, m, t); t.ep = m.dbl ? (m.from + m.to) / 2 : -1; t.turn = s.turn === 'w' ? 'b' : 'w'; n += perft(t, d - 1); }); return n; }
+  function playRights(s, m, t) { var c = { K: s.castle.K, Q: s.castle.Q, k: s.castle.k, q: s.castle.q }, p = s.b[m.from]; if (p === 'K') { c.K = 0; c.Q = 0; } if (p === 'k') { c.k = 0; c.q = 0; } [[63, 'K'], [56, 'Q'], [7, 'k'], [0, 'q']].forEach(function (x) { if (m.from === x[0] || m.to === x[0]) c[x[1]] = 0; }); return c; }
+
+  // ---------- computer player ----------
+  var PST_C = [0, 1, 2, 3, 3, 2, 1, 0];
+  function evaluate(s) { // positive = good for white
+    var v = 0, head = s.snake.body.length ? s.snake.body[0] : -1;
+    for (var i = 0; i < 64; i++) { var p = s.b[i]; if (!p) continue; var w = isW(p), t = p.toLowerCase(), x = VAL[t] * 100;
+      if (t !== 'k') x += (PST_C[colOf(i)] + PST_C[rowOf(i)]) * (t === 'p' ? 2 : 4);
+      if (t === 'p') x += (w ? 6 - rowOf(i) : rowOf(i) - 1) * 6;
+      if (head >= 0 && t !== 'k' && Math.abs(rowOf(i) - rowOf(head)) + Math.abs(colOf(i) - colOf(head)) === 1) x -= VAL[t] * 35; // next to the snake's mouth
+      v += w ? x : -x; }
+    return v;
+  }
+  function search(s, depth, alpha, beta, budget) {
+    var st = status(s);
+    if (st.over) return st.result === 'draw' ? 0 : (st.result === 'w' ? 1e6 - s.ply : -1e6 + s.ply);
+    if (depth === 0 || budget.n <= 0) return evaluate(s);
+    var ms = order(st.moves), white = s.turn === 'w';
+    for (var i = 0; i < ms.length; i++) {
+      budget.n--; var v = search(play(s, ms[i]), depth - 1, alpha, beta, budget);
+      if (white) { if (v > alpha) alpha = v; } else { if (v < beta) beta = v; }
+      if (alpha >= beta) break;
+    }
+    return white ? alpha : beta;
+  }
+  function order(ms) { return ms.slice().sort(function (a, b) { return score(b) - score(a); }); function score(m) { return (m.cap ? VAL[m.cap.toLowerCase()] * 10 : 0) + (m.promo === 'q' ? 80 : m.promo ? -5 : 0) + (m.hit ? 6 : 0); } }
+  /* level 1: greedy with some randomness; level 2: 3-ply search */
+  function bestMove(s, level, rnd) {
+    rnd = rnd || Math.random; var ms = order(legal(s)); if (!ms.length) return null;
+    var white = s.turn === 'w', best = null, bv = -Infinity, depth = level >= 2 ? 2 : 0, budget = { n: level >= 2 ? 40000 : 0 };
+    ms.forEach(function (m) {
+      var t = play(s, m), v = depth ? search(t, depth, -Infinity, Infinity, budget) : evaluate(t);
+      v = (white ? v : -v) + rnd() * (level >= 2 ? 8 : 60);
+      if (v > bv) { bv = v; best = m; }
+    });
+    return best;
+  }
+  var FILES = 'abcdefgh';
+  function sqName(i) { return FILES[colOf(i)] + (8 - rowOf(i)); }
+  function san(s, m) { // short notation for the move list
+    var p = s.b[m.from].toUpperCase();
+    if (m.castle) return m.castle === 'k' ? 'O-O' : 'O-O-O';
+    var x = (m.cap || m.ep) ? 'x' : m.hit ? '×🐍' : '-';
+    return (p === 'P' ? '' : p) + sqName(m.from) + x + sqName(m.to) + (m.promo ? '=' + m.promo.toUpperCase() : '');
+  }
+  function afterMove(s, m) { var t = clone(s); place(t, m); return t; }
+  return { afterMove: afterMove, start: start, fromFEN: fromFEN, legal: legal, play: play, status: status, inCheck: inCheck, perft: perft, bestMove: bestMove, snakePlan: snakePlan, evaluate: evaluate, san: san, sqName: sqName, colorOf: colorOf, VAL: VAL, clone: clone, snakeStep: snakeStep };
+})();
+
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+// ---------- piece drawings ----------
+function pieceSVG(p){
+  var w=p===p.toUpperCase(),t=p.toLowerCase(),f=w?'#fbfbf8':'#22283a',s=w?'#22283a':'#e9edf5',g='';
+  var st='fill="'+f+'" stroke="'+s+'" stroke-width="1.6" stroke-linejoin="round"';
+  var base='<path d="M11 38h23l-1.5-4h-20z" '+st+'/>';
+  if(t==='p')g='<circle cx="22.5" cy="14" r="5" '+st+'/><path d="M16 34c1-7 3-10 6.5-13 3.5 3 5.5 6 6.5 13z" '+st+'/>'+base;
+  if(t==='r')g='<path d="M13 10h4v3h3v-3h5v3h3v-3h4v7l-3 2v12h-13v-12l-3-2z" '+st+'/>'+base;
+  if(t==='n')g='<path d="M15 34c0-6 2-9 6-12-3 1-6 0-7-2 0-3 3-6 5-9l1-4 3 3c6 1 10 6 10 14v10z" '+st+'/><circle cx="20" cy="15" r="1.3" fill="'+s+'"/>'+base;
+  if(t==='b')g='<circle cx="22.5" cy="8" r="2.5" '+st+'/><path d="M22.5 11c-5 4-7 9-6 14h12c1-5-1-10-6-14z" '+st+'/><path d="M21 17l4 4" stroke="'+s+'" stroke-width="1.6"/><path d="M16 34l1.5-9h10l1.5 9z" '+st+'/>'+base;
+  if(t==='q')g='<path d="M11 14l4 16h15l4-16-6 8-5.5-11-5.5 11z" '+st+'/><circle cx="11" cy="13" r="2" '+st+'/><circle cx="17" cy="9.5" r="2" '+st+'/><circle cx="22.5" cy="8" r="2" '+st+'/><circle cx="28" cy="9.5" r="2" '+st+'/><circle cx="34" cy="13" r="2" '+st+'/><path d="M14 34l1-4h15l1 4z" '+st+'/>'+base;
+  if(t==='k')g='<path d="M22.5 5v8M19 8.5h7" stroke="'+s+'" stroke-width="2" stroke-linecap="round"/><path d="M12 20c0-5 5-7 10.5-5 5.5-2 10.5 0 10.5 5 0 5-5 8-6 11h-9c-1-3-6-6-6-11z" '+st+'/><path d="M14 34l1-3h15l1 3z" '+st+'/>'+base;
+  return '<svg class="pc" viewBox="0 0 45 45" aria-hidden="true">'+g+'</svg>';
+}
+var NAMES={p:'pawn',n:'knight',b:'bishop',r:'rook',q:'queen',k:'king'};
+// ---------- state ----------
+var S,hist=[],mode='2p',sel=-1,busy=false,eaten={w:[],b:[]},mid=null;
+var board=$('board'),cells=[];
+for(var i=0;i<64;i++){var c=document.createElement('button');c.className='sq'+(((i>>3)+(i&7))%2?' d':'');c.dataset.i=i;c.setAttribute('role','gridcell');board.appendChild(c);cells.push(c);c.addEventListener('click',onTap)}
+var snakeSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');snakeSvg.id='snake';snakeSvg.setAttribute('viewBox','0 0 8 8');board.appendChild(snakeSvg);
+
+function newGame(m){mode=m;S=SC.start();hist=[];sel=-1;busy=false;mid=null;
+  $('nameW').textContent=mode==='2p'?'White':'You (White)';$('nameB').textContent=mode==='2p'?'Black':mode==='hard'?'Computer (hard)':'Computer (easy)';render()}
+function drawSnake(st){
+  var body=st.snake.body,h='';
+  if(body.length){
+    var pts=body.map(function(q){return [(q&7)+.5,(q>>3)+.5]});
+    var d='M'+pts.map(function(p){return p[0]+' '+p[1]}).join(' L');
+    h+='<path d="'+d+'" fill="none" stroke="#3a2a12" stroke-width=".62" stroke-linecap="round" stroke-linejoin="round"/>';
+    h+='<path d="'+d+'" fill="none" stroke="#d8a31a" stroke-width=".5" stroke-linecap="round" stroke-linejoin="round"/>';
+    h+='<path d="'+d+'" fill="none" stroke="#3a2a12" stroke-width=".5" stroke-dasharray=".08 .32" stroke-linecap="butt"/>';
+    var hd=pts[0],nx=pts[1]||[hd[0]-1,hd[1]],dx=hd[0]-nx[0],dy=hd[1]-nx[1];
+    var ang=Math.atan2(dy,dx)*180/Math.PI,stun=st.snake.stun>0;
+    h+='<g transform="translate('+hd[0]+' '+hd[1]+') rotate('+ang+')">'+
+      (stun?'':'<path d="M.36 0 L.56 0 L.62 -.06 M.56 0 L.62 .06" stroke="#e0533d" stroke-width=".04" fill="none"/>')+
+      '<ellipse cx=".06" cy="0" rx=".36" ry=".3" fill="#d8a31a" stroke="#3a2a12" stroke-width=".06"/>'+
+      (stun?'<text x=".05" y=".1" font-size=".3" text-anchor="middle" fill="#3a2a12">✶</text>':'<circle cx=".18" cy="-.13" r=".06" fill="#18203a"/><circle cx=".18" cy=".13" r=".06" fill="#18203a"/>')+'</g>';
+  }
+  snakeSvg.innerHTML=h;
+}
+function human(){return mode==='2p'||S.turn==='w'}
+function render(){
+  var st=mid||S,info=SC.status(S),legal=info.moves,last=S.last&&S.last.move;
+  var plan=!mid&&!info.over&&S.snake.body.length&&!S.snake.stun?SC.snakePlan(S):null;
+  var kc=info.check?S.b.indexOf(S.turn==='w'?'K':'k'):-1;
+  cells.forEach(function(c,i){
+    var p=st.b[i],cls='sq'+(((i>>3)+(i&7))%2?' d':'');
+    if(last&&(i===last.from||i===last.to))cls+=' last';if(i===sel)cls+=' sel';if(i===kc&&!mid)cls+=' chk';
+    c.className=cls;var h=p?pieceSVG(p):'';
+    if((i&7)===0)h+='<span class="coord r">'+(8-(i>>3))+'</span>';if((i>>3)===7)h+='<span class="coord f">'+'abcdefgh'[i&7]+'</span>';
+    if(plan&&plan.target===i&&S.turn==='w')h+='<span class="aim"></span>';
+    if(sel>=0&&!mid){var mv=legal.filter(function(m){return m.from===sel&&m.to===i});if(mv.length)h+=mv[0].hit?'<span class="ring hit"></span>':(p||mv[0].ep)?'<span class="ring"></span>':'<span class="dot"></span>'}
+    c.innerHTML=h;
+    c.setAttribute('aria-label',SC.sqName(i)+(p?' '+(p===p.toUpperCase()?'white ':'black ')+NAMES[p.toLowerCase()]:st.snake.body.indexOf(i)===0?' snake head':st.snake.body.indexOf(i)>0?' snake':' empty'));
+  });
+  drawSnake(st);
+  $('sideW').classList.toggle('on',S.turn==='w'&&!info.over);$('sideB').classList.toggle('on',S.turn==='b'&&!info.over);
+  $('capW').innerHTML=eatenHtml('w');$('capB').innerHTML=eatenHtml('b');
+  // status
+  var t,sub,sn=S.snake,who=S.turn==='w'?$('nameW').textContent:$('nameB').textContent;
+  if(info.over){t=info.result==='draw'?'Draw: '+info.why:(info.result==='w'?$('nameW').textContent:$('nameB').textContent)+' win'+(mode!=='2p'&&info.result==='w'?'':'s')+' by checkmate!';sub='Tap New game to play again.'}
+  else{t=(mode!=='2p'&&S.turn==='b'?'Computer is thinking…':who+' to move')+(info.check?' · Check!':'');
+    sub=!sn.body.length?'The snake is away. It comes back in '+sn.gone+(sn.gone===1?' round.':' rounds.'):sn.stun?(S.ply<2?'The snake is waking up. It starts hunting after the first round.':'The snake is dazed and skips its next move.'):S.turn==='w'?'The snake is going for the piece in the red box. It moves after Black.':'The snake moves right after this move.';
+    if(S.last&&S.last.snake&&S.last.snake.ate)sub='🐍 The snake ate a '+(S.last.snake.ate===S.last.snake.ate.toUpperCase()?'white ':'black ')+NAMES[S.last.snake.ate.toLowerCase()]+'! '+sub;
+    if(S.last&&S.last.move.hit)sub='Bonk! The snake\'s head was hit. '+sub;}
+  $('status').innerHTML='<b>'+t+'</b><small>'+sub+'</small>';
+  $('undo').disabled=!hist.length;
+  $('moves').textContent=hist.map(function(h,k){return (k%2?'':(k/2+1)+'. ')+h.san+(h.snakeAte?' 🐍':'')}).join('  ');
+  $('moves').scrollTop=1e6;
+}
+function eatenHtml(col){// pieces of this colour lost
+  var out=[];hist.forEach(function(h){h.lost.forEach(function(p){if((p===p.toUpperCase()?'w':'b')===col)out.push(p)})});
+  return out.map(function(p){return pieceSVG(p)}).join('');
+}
+function onTap(e){
+  if(busy||!human())return;var i=+e.currentTarget.dataset.i,info=SC.status(S);if(info.over)return;
+  var p=S.b[i];
+  if(sel>=0){var mv=info.moves.filter(function(m){return m.from===sel&&m.to===i});
+    if(mv.length){if(mv[0].promo)askPromo(mv,function(m){doMove(m)});else doMove(mv[0]);return}}
+  if(p&&SC.colorOf(p)===S.turn&&info.moves.some(function(m){return m.from===i})){sel=sel===i?-1:i}else sel=-1;
+  render();
+}
+function askPromo(mv,cb){
+  var col=S.turn;$('promo').innerHTML=['q','r','b','n'].map(function(t){return '<button data-t="'+t+'" aria-label="'+NAMES[t]+'">'+pieceSVG(col==='w'?t.toUpperCase():t)+'</button>'}).join('');
+  [].forEach.call($('promo').children,function(b){b.onclick=function(){$('dPromo').close();cb(mv.find(function(m){return m.promo===b.dataset.t}))}});$('dPromo').showModal();
+}
+function doMove(m){
+  var before=S,san=SC.san(S,m),lost=[];
+  if(m.cap)lost.push(m.cap);if(m.ep)lost.push(S.turn==='w'?'p':'P');
+  sel=-1;busy=true;var next=SC.play(S,m);
+  if(next.last.snake.ate)lost.push(next.last.snake.ate);
+  hist.push({s:before,san:san,lost:lost,snakeAte:next.last.snake.ate});
+  if(next.last.snake.moved||next.last.snake.back){mid=SC.afterMove(before,m);S=next;S_mid_render();setTimeout(function(){mid=null;busy=false;render();after()},420)}
+  else{S=next;busy=false;render();after()}
+}
+function S_mid_render(){var keep=S;render();}
+function after(){
+  var info=SC.status(S);if(info.over||mode==='2p'||S.turn!=='b')return;
+  busy=true;render();
+  setTimeout(function(){var m=SC.bestMove(S,mode==='hard'?2:1);busy=false;if(m){if(m.promo&&m.promo!=='q'){var q=SC.legal(S).find(function(x){return x.from===m.from&&x.to===m.to&&x.promo==='q'});if(q)m=q}doMove(m)}},350);
+}
+$('undo').onclick=function(){if(busy||!hist.length)return;var n=mode!=='2p'&&hist.length>=2&&S.turn==='w'?2:1;while(n--&&hist.length){S=hist.pop().s}sel=-1;mid=null;render()};
+$('newg').onclick=function(){$('dNew').showModal()};
+[].forEach.call($('modes').children,function(b){b.onclick=function(){[].forEach.call($('modes').children,function(x){x.classList.toggle('on',x===b)})}});
+$('startG').onclick=function(){var m=document.querySelector('#modes .on').dataset.m;$('dNew').close();newGame(m)};
+window.__sc={S:function(){return S},tap:function(i){cells[i].click()},mode:function(){return mode},newGame:newGame,busy:function(){return busy}};
+newGame('2p');
+})();
+</script>
+<style id="cg-style">
+#cg-btn,#cg-pop,#cg-pop *{box-sizing:border-box}
+#cg-btn{position:fixed;top:calc(16px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #18203a;border-radius:22px 22px 22px 6px;background:#d8a31a;color:#18203a;font:800 16px/1 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;box-shadow:3px 3px 0 #0c1224;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
+#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0c1224}
+#cg-btn:focus-visible{outline:3px solid #243049;outline-offset:3px}
+#cg-pop{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.45);touch-action:pan-y}
+#cg-pop.on{display:grid}
+#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #18203a;border-radius:22px 22px 22px 6px;background:#ffffff;color:#18203a;font:500 16px/1.45 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;box-shadow:6px 6px 0 #0c1224;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
+#cg-card h2{margin:0 44px 12px 0;font:800 21px/1.2 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;color:#18203a}
+#cg-card ol{margin:0;padding:0;list-style:none;counter-reset:cg}
+#cg-card li{counter-increment:cg;position:relative;padding:0 0 11px 38px;margin:0}
+#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#243049;color:#ffffff;font:800 14px/27px system-ui,sans-serif;text-align:center}
+#cg-x{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border:2px solid #18203a;border-radius:50%;background:transparent;color:#18203a;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
+#cg-x:focus-visible,#cg-ok:focus-visible{outline:3px solid #243049;outline-offset:2px}
+#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #18203a;border-radius:14px;background:#243049;color:#ffffff;font:800 17px/1 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;cursor:pointer}
+#cg-card small{display:block;margin-top:12px;font-size:12px;opacity:.7}
+@media (prefers-reduced-motion:reduce){#cg-btn{transition:none}}
+
+</style>
+<button id="cg-btn" type="button" aria-haspopup="dialog" aria-controls="cg-pop"><b style="font-size:19px;font-weight:900" aria-hidden="true">?</b>Guide</button>
+<div id="cg-pop" role="dialog" aria-modal="true" aria-labelledby="cg-h"><div id="cg-card">
+<button id="cg-x" type="button" aria-label="Close guide">✕</button>
+<h2 id="cg-h">How to play Saanp Shatranj</h2><ol><li>Normal chess rules: tap a piece to see where it can go, then tap a square. Castling, en passant and promotion all work.</li><li>A snake lives on the board. After each round, once Black has moved, it slides one square towards the nearest piece and eats it, white or black. It never eats a king.</li><li>The red dashed box shows the piece it is going for next. Move that piece away, or block the path.</li><li>Pieces can&#x27;t pass through the snake, and its body blocks checks too. Each meal makes it one square longer.</li><li>Attack its head (red ring) to bonk it: it gets one square shorter and skips a move. Knock off the last square and it goes away for 3 rounds.</li><li>Win by checkmate. Play two players on one phone, or against the computer.</li></ol>
+<button id="cg-ok" type="button">Got it</button>
+<small>Made by Claude, an AI, from an Instagram comment.</small>
+</div></div>
+<script>(function(){var b=document.getElementById('cg-btn'),p=document.getElementById('cg-pop'),last=null;
+function stop(e){e.stopPropagation()}
+['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup'].forEach(function(t){b.addEventListener(t,stop);p.addEventListener(t,stop)});
+function open(){last=document.activeElement;try{}catch(e){}p.classList.add('on');document.getElementById('cg-ok').focus()}
+function shut(){p.classList.remove('on');if(last&&last.focus)try{last.focus()}catch(e){}else b.focus()}
+b.addEventListener('click',open);document.getElementById('cg-x').addEventListener('click',shut);document.getElementById('cg-ok').addEventListener('click',shut);
+p.addEventListener('click',function(e){if(e.target===p)shut()});
+p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();shut()}if(e.key==='Tab'){var f=p.querySelectorAll('button'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+})();</script>
+</body>
+</html>
