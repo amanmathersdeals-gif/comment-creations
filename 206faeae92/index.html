@@ -1,0 +1,441 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#eef1f5">
+<title>Systems, drawn out: Raft, caches and slow workers you can poke</title>
+<style>
+:root{--bg:#eef1f5;--card:#ffffff;--ink:#18223a;--mut:#5d6883;--line:#d5dbe6;--fol:#8a97b3;--cand:#e39b2d;--lead:#12977f;--dead:#c8453a;--msg:#4f6bd8;--soft:#e4e9f1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;padding:0 0 calc(24px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+header{padding:20px 16px 8px;max-width:760px;margin:0 auto;padding-right:120px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.6px;font-weight:800}
+h1 em{font-style:normal;color:var(--lead)}
+.sub{color:var(--mut);font-size:14px;margin-top:6px}
+nav{display:flex;gap:6px;max-width:760px;margin:14px auto 0;padding:0 16px;overflow-x:auto}
+nav button{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;text-align:left}
+nav button b{display:block;font-size:15px}
+nav button small{display:block;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button.on{border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
+main{max-width:760px;margin:12px auto 0;padding:0 16px}
+.stage{background:var(--card);border:1.5px solid var(--line);border-radius:16px;overflow:hidden;position:relative}
+.stage svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;padding:6px 12px 10px;font-size:12px;color:var(--mut);border-top:1px solid var(--soft)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.ctl{display:flex;align-items:center;gap:8px;margin-top:10px}
+.ctl button{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
+.ctl .play{background:var(--ink);color:#fff;border-color:var(--ink);min-width:100px;white-space:nowrap}
+.ctl select{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 8px;font:inherit}
+.ctl .clock{margin-left:auto;color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.story{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;margin-top:10px}
+.story .n{color:var(--mut);font-size:13px}
+.story h2{font-size:21px;line-height:1.2;margin:2px 0 6px}
+.story p{color:#2c3652;font-size:15.5px;max-width:62ch}
+.story p + p{margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{border:0;border-radius:11px;padding:10px 14px;font-weight:700;background:var(--soft)}
+.acts button.hot{background:var(--lead);color:#fff}
+.acts button.warn{background:#f6dcd9;color:#8f2a21}
+.acts input{flex:1;min-width:160px;height:42px;border-radius:11px;border:1.5px solid var(--line);padding:0 10px;font:inherit;text-transform:uppercase}
+.steps{display:flex;align-items:center;gap:8px;margin-top:14px}
+.steps button{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-weight:700}
+.steps .next{margin-left:auto;background:var(--ink);color:#fff;border-color:var(--ink)}
+.dots{display:flex;gap:5px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.note{font-size:13px;color:var(--mut);margin-top:8px;min-height:20px}
+.foot{max-width:760px;margin:22px auto 0;padding:0 16px;font-size:13px;color:var(--mut)}
+.foot a{color:var(--lead)}
+text{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif}
+@media (min-width:820px){h1{font-size:38px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Systems, <em>drawn out</em></h1>
+  <p class="sub">How real computer systems agree, remember and cope with slow machines. Step through each idea, then break things on purpose and watch what happens.</p>
+</header>
+<nav id="nav"></nav>
+<main>
+  <div class="stage"><svg id="svg" viewBox="0 0 600 460" role="img" aria-label="Simulation"></svg><div class="legend" id="legend"></div></div>
+  <div class="ctl"><button class="play" id="play">▶ Play</button><button id="stepB" title="Advance one tick">Step</button><select id="speed" aria-label="Speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select><span class="clock" id="clock"></span></div>
+  <div class="story"><div class="n" id="sn"></div><h2 id="st"></h2><div id="sp"></div><div class="acts" id="acts"></div><div class="note" id="note"></div>
+    <div class="steps"><button id="prev">Back</button><div class="dots" id="dots"></div><button class="next" id="next">Next</button></div></div>
+</main>
+<p class="foot">Built by Claude, an AI, for a comment on Instagram. The simulations are simplified but follow the real rules: Raft's voting and log matching, the four cache policies exactly, and backup tasks for stragglers. More at <a href="https://amanmathersdeals-gif.github.io" rel="noopener">amanmathersdeals-gif.github.io</a></p>
+
+<script>
+/* Systems, drawn out: three small simulations (Raft, cache eviction, slow-worker detection). Pure logic, so Node can test it. */
+var SYS = (function () {
+  'use strict';
+  function rng(seed) { var s = (seed >>> 0) || 9; return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
+
+  // =============== CACHE EVICTION ===============
+  // Each policy: run(cap, seq) -> steps [{req, hit, evicted, items:[{k, mark}] , hand}]
+  function cacheRun(policy, cap, seq) {
+    var steps = [], items = [], t = 0, hand = -1; // items: {k, ins, used, freq, vis}
+    seq.forEach(function (k) {
+      t++; var idx = items.findIndex(function (x) { return x.k === k; }), ev = null, hit = idx >= 0;
+      if (hit) { var it = items[idx]; it.used = t; it.freq++; it.vis = true; }
+      else {
+        if (items.length >= cap) {
+          var vi = 0;
+          if (policy === 'FIFO') vi = minBy(items, function (x) { return x.ins; });
+          else if (policy === 'LRU') vi = minBy(items, function (x) { return x.used; });
+          else if (policy === 'LFU') vi = minBy(items, function (x) { return x.freq * 1e6 + x.used; });
+          else if (policy === 'SIEVE') {
+            // items kept in insertion order: index 0 = oldest (tail), end = newest (head). Hand sweeps tail -> head.
+            if (hand < 0 || hand >= items.length) hand = 0;
+            while (items[hand].vis) { items[hand].vis = false; hand++; if (hand >= items.length) hand = 0; }
+            vi = hand;
+          }
+          ev = items[vi].k; items.splice(vi, 1);
+          if (policy === 'SIEVE') { if (hand >= items.length) hand = -1; } // hand stays at the next (newer) object
+        }
+        items.push({ k: k, ins: t, used: t, freq: 1, vis: false });
+      }
+      steps.push({ req: k, hit: hit, evicted: ev, hand: policy === 'SIEVE' ? hand : -1,
+        items: items.map(function (x) { return { k: x.k, ins: x.ins, used: x.used, freq: x.freq, vis: x.vis }; }) });
+    });
+    return steps;
+  }
+  function minBy(a, f) { var bi = 0; for (var i = 1; i < a.length; i++) if (f(a[i]) < f(a[bi])) bi = i; return bi; }
+  var POLICIES = ['FIFO', 'LRU', 'LFU', 'SIEVE'];
+  // a default sequence: a few popular pages plus a one-off scan that fills the cache
+  var SEQ = 'A B C A D A B E F G H A B C A D B A I J A B'.split(' ');
+
+  // =============== RAFT ===============
+  var HB = 18, TMIN = 70, TMAX = 130;
+  function raftNew(seed, n) {
+    n = n || 5; var r = rng(seed), nodes = [];
+    for (var i = 0; i < n; i++) nodes.push({ id: i, state: 'follower', term: 0, voted: null, log: [], commit: -1, el: 0, to: TMIN + Math.floor(r() * (TMAX - TMIN)), alive: true, votes: 0, next: [], match: [], hb: 0, leader: null });
+    return { r: r, t: 0, nodes: nodes, msgs: [], part: null, events: [], leaders: {}, cmd: 0, sent: 0 };
+  }
+  function maj(s) { return Math.floor(s.nodes.length / 2) + 1; }
+  function cut(s, a, b) { return s.part && s.part[a] !== s.part[b]; }
+  function send(s, m) { s.sent++; m.at = s.t + 4 + Math.floor(s.r() * 5); m.born = s.t; s.msgs.push(m); }
+  function resetTo(s, n) { n.el = 0; n.to = TMIN + Math.floor(s.r() * (TMAX - TMIN)); }
+  function lastTerm(n) { return n.log.length ? n.log[n.log.length - 1].term : 0; }
+  function stepDown(s, n, term) { n.term = term; n.state = 'follower'; n.voted = null; n.votes = 0; }
+  function becomeLeader(s, n) { n.state = 'leader'; n.leader = n.id; n.next = s.nodes.map(function () { return n.log.length; }); n.match = s.nodes.map(function () { return -1; }); n.hb = HB; s.events.push({ t: s.t, k: 'leader', id: n.id, term: n.term });
+    if (s.leaders[n.term] !== undefined && s.leaders[n.term] !== n.id) s.events.push({ t: s.t, k: 'SAFETY', term: n.term }); s.leaders[n.term] = n.id; }
+  function appendTo(s, L, p) { var prev = L.next[p] - 1; send(s, { type: 'AE', from: L.id, to: p, term: L.term, prev: prev, prevTerm: prev >= 0 ? L.log[prev].term : 0, entries: L.log.slice(prev + 1).map(function (e) { return { term: e.term, cmd: e.cmd }; }), lc: L.commit }); }
+  function raftStep(s) {
+    s.t++;
+    // deliver
+    var due = s.msgs.filter(function (m) { return m.at <= s.t; }); s.msgs = s.msgs.filter(function (m) { return m.at > s.t; });
+    due.forEach(function (m) { var n = s.nodes[m.to]; if (!n.alive || !s.nodes[m.from] || cut(s, m.from, m.to)) return; handle(s, n, m); });
+    s.nodes.forEach(function (n) {
+      if (!n.alive) return;
+      if (n.state === 'leader') { if (++n.hb >= HB) { n.hb = 0; s.nodes.forEach(function (p) { if (p.id !== n.id) appendTo(s, n, p.id); }); } return; }
+      if (++n.el >= n.to) { // start election
+        n.state = 'candidate'; n.term++; n.voted = n.id; n.votes = 1; n.leader = null; resetTo(s, n); s.events.push({ t: s.t, k: 'elect', id: n.id, term: n.term });
+        s.nodes.forEach(function (p) { if (p.id !== n.id) send(s, { type: 'RV', from: n.id, to: p.id, term: n.term, li: n.log.length - 1, lt: lastTerm(n) }); });
+      }
+    });
+  }
+  function handle(s, n, m) {
+    if (m.term > n.term) stepDown(s, n, m.term);
+    if (m.type === 'RV') {
+      var ok = m.term === n.term && (n.voted === null || n.voted === m.from) && (m.lt > lastTerm(n) || (m.lt === lastTerm(n) && m.li >= n.log.length - 1));
+      if (ok) { n.voted = m.from; resetTo(s, n); }
+      send(s, { type: 'RVR', from: n.id, to: m.from, term: n.term, ok: ok });
+    } else if (m.type === 'RVR') {
+      if (n.state === 'candidate' && m.term === n.term && m.ok) { n.votes++; if (n.votes >= maj(s)) becomeLeader(s, n); }
+    } else if (m.type === 'AE') {
+      if (m.term < n.term) { send(s, { type: 'AER', from: n.id, to: m.from, term: n.term, ok: false, mi: -1 }); return; }
+      if (n.state !== 'follower') { n.state = 'follower'; n.votes = 0; }
+      n.leader = m.from; resetTo(s, n);
+      if (m.prev >= 0 && (n.log.length <= m.prev || n.log[m.prev].term !== m.prevTerm)) { send(s, { type: 'AER', from: n.id, to: m.from, term: n.term, ok: false, mi: -1 }); return; }
+      for (var i = 0; i < m.entries.length; i++) { var idx = m.prev + 1 + i, e = m.entries[i];
+        if (n.log[idx] && n.log[idx].term !== e.term) n.log.length = idx;
+        if (!n.log[idx]) n.log.push({ term: e.term, cmd: e.cmd }); }
+      var last = m.prev + m.entries.length; if (m.lc > n.commit) n.commit = Math.min(m.lc, last);
+      send(s, { type: 'AER', from: n.id, to: m.from, term: n.term, ok: true, mi: last });
+    } else if (m.type === 'AER') {
+      if (n.state !== 'leader' || m.term !== n.term) return;
+      if (m.ok) { n.match[m.from] = Math.max(n.match[m.from], m.mi); n.next[m.from] = n.match[m.from] + 1; }
+      else { n.next[m.from] = Math.max(0, n.next[m.from] - 1); appendTo(s, n, m.from); }
+      for (var N = n.log.length - 1; N > n.commit; N--) {
+        if (n.log[N].term !== n.term) break;
+        var c = 1; n.match.forEach(function (x, j) { if (j !== n.id && x >= N) c++; });
+        if (c >= maj(s)) { n.commit = N; s.events.push({ t: s.t, k: 'commit', idx: N }); break; }
+      }
+    }
+  }
+  function raftLeader(s) { var L = null; s.nodes.forEach(function (n) { if (n.alive && n.state === 'leader' && (!L || n.term > L.term)) L = n; }); return L; }
+  function raftClient(s) { var L = raftLeader(s); if (!L) return null; var c = String.fromCharCode(65 + (s.cmd++ % 26)) + (s.cmd > 26 ? Math.floor((s.cmd - 1) / 26) : ''); L.log.push({ term: L.term, cmd: c }); L.hb = HB; return c; }
+  function raftCrash(s, i) { var n = s.nodes[i]; n.alive = false; n.state = 'follower'; n.votes = 0; n.leader = null; s.events.push({ t: s.t, k: 'crash', id: i }); }
+  function raftRestart(s, i) { var n = s.nodes[i]; n.alive = true; n.state = 'follower'; n.commit = -1; resetTo(s, n); s.events.push({ t: s.t, k: 'restart', id: i }); }
+  function raftPartition(s, groups) { s.part = groups; } // e.g. [0,0,1,1,1] or null
+
+  // =============== SLOW WORKERS ===============
+  var BEAT = 10, DEAD = 35;
+  function workNew(opt) {
+    opt = opt || {}; var nw = opt.workers || 4, nt = opt.tasks || 12, s = { t: 0, backups: opt.backups !== false, workers: [], tasks: [], queue: [], done: 0, finished: null, log: [], r: rng(opt.seed || 3) };
+    for (var i = 0; i < nw; i++) s.workers.push({ id: i, speed: 1, alive: true, task: null, prog: 0, last: 0, seen: 0, seenProg: 0, rate: null, beat: Math.floor(i * 2.5), dead: false, done: 0 });
+    for (var j = 0; j < nt; j++) { s.tasks.push({ id: j, size: 90 + ((j * 37) % 30), state: 'queued', runs: [], winner: null }); s.queue.push(j); }
+    return s;
+  }
+  function wlog(s, k, txt) { s.log.unshift({ t: s.t, k: k, txt: txt }); if (s.log.length > 40) s.log.pop(); }
+  function assign(s, w, tid, backup) { var T = s.tasks[tid]; w.task = tid; w.prog = 0; w.start = s.t; w.backup = !!backup; T.state = 'running'; T.runs.push(w.id); wlog(s, backup ? 'backup' : 'assign', (backup ? 'Backup copy of shard ' : 'Shard ') + (tid + 1) + ' → worker ' + (w.id + 1)); }
+  function workStep(s) {
+    if (s.finished !== null) return; s.t++;
+    s.workers.forEach(function (w) {
+      if (!w.alive) return;
+      if (w.task !== null) { var T = s.tasks[w.task];
+        if (T.state === 'done') { w.task = null; } // cancelled copy
+        else { w.prog += w.speed; if (w.prog >= T.size) { // finished
+          T.state = 'done'; T.winner = w.id; s.done++; w.done++; wlog(s, 'done', 'Worker ' + (w.id + 1) + ' finished shard ' + (T.id + 1) + (T.runs.length > 1 ? ' (won the race)' : ''));
+          T.runs.forEach(function (o) { var ow = s.workers[o]; if (o !== w.id && ow.task === T.id) { ow.task = null; wlog(s, 'cancel', 'Cancelled the other copy on worker ' + (o + 1)); } });
+          w.task = null; w.prog = 0; } } }
+      if (++w.beat >= BEAT) { w.beat = 0; w.last = s.t; // heartbeat reaches coordinator
+        var p = w.task !== null ? w.prog / s.tasks[w.task].size : 0;
+        if (w.task !== null && w.seenTask === w.task && s.t > w.seen) w.rate = (p - w.seenProg) / (s.t - w.seen); else if (w.task !== null) w.rate = w.rate;
+        w.seen = s.t; w.seenProg = p; w.seenTask = w.task; }
+    });
+    // coordinator
+    s.workers.forEach(function (w) {
+      if (!w.dead && s.t - w.last > DEAD) { w.dead = true; wlog(s, 'dead', 'No heartbeat from worker ' + (w.id + 1) + ' for ' + DEAD + ' ticks: marked dead');
+        if (w.task !== null) { var T = s.tasks[w.task]; T.runs = T.runs.filter(function (x) { return x !== w.id; }); if (T.state !== 'done' && !T.runs.some(function (x) { return s.workers[x].task === T.id && !s.workers[x].dead; })) { T.state = 'queued'; s.queue.unshift(T.id); wlog(s, 'requeue', 'Shard ' + (T.id + 1) + ' goes back in the queue'); } w.task = null; } }
+      if (w.dead && w.alive && s.t - w.last <= 1) { w.dead = false; wlog(s, 'back', 'Worker ' + (w.id + 1) + ' is back'); }
+    });
+    s.workers.forEach(function (w) { if (w.alive && !w.dead && w.task === null && s.queue.length) assign(s, w, s.queue.shift(), false); });
+    if (s.backups && !s.queue.length) s.workers.forEach(function (w) {
+      if (!w.alive || w.dead || w.task !== null) return;
+      var sl = stragglers(s).filter(function (x) { return s.tasks[x.task].runs.length < 2; });
+      if (sl.length) assign(s, w, sl[0].task, true);
+    });
+    if (s.done === s.tasks.length) { s.finished = s.t; wlog(s, 'finish', 'All ' + s.tasks.length + ' shards done in ' + s.t + ' ticks'); }
+  }
+  function rates(s) { return s.workers.filter(function (w) { return w.alive && !w.dead && w.rate !== null && w.task !== null; }).map(function (w) { return w.rate; }); }
+  function median(a) { if (!a.length) return null; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.floor(b.length / 2)]; }
+  function stragglers(s) { // running, heartbeating workers whose progress rate is under half the typical rate
+    var all = s.workers.filter(function (w) { return w.rate !== null; }).map(function (w) { return w.rate; }), med = median(all.length ? all : [0]);
+    return s.workers.filter(function (w) { return w.alive && !w.dead && w.task !== null && w.rate !== null && med > 0 && w.rate < med * 0.5 && s.t - w.start > 2 * BEAT; });
+  }
+  function workRun(opt, slow, steps) { var s = workNew(opt); if (slow) slow.forEach(function (x) { s.workers[x[0]].speed = x[1]; }); var n = 0; while (s.finished === null && n++ < (steps || 20000)) workStep(s); return s; }
+
+  return { rng: rng, cacheRun: cacheRun, POLICIES: POLICIES, SEQ: SEQ,
+    raftNew: raftNew, raftStep: raftStep, raftClient: raftClient, raftCrash: raftCrash, raftRestart: raftRestart, raftPartition: raftPartition, raftLeader: raftLeader, HB: HB, TMIN: TMIN, TMAX: TMAX,
+    workNew: workNew, workStep: workStep, workRun: workRun, stragglers: stragglers, BEAT: BEAT, DEAD: DEAD };
+})();
+
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var svg=$('svg'),NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;(parent||svg).appendChild(e);return e}
+function clear(){while(svg.firstChild)svg.removeChild(svg.firstChild)}
+var W=600;function setW(){W=innerWidth<560?400:600}setW();addEventListener('resize',function(){setW();if(cur)draw()});
+var C={fol:'#8a97b3',cand:'#e39b2d',lead:'#12977f',dead:'#c8453a',msg:'#4f6bd8',ink:'#18223a',mut:'#5d6883',line:'#d5dbe6',soft:'#e4e9f1'};
+function note(t){$('note').textContent=t||''}
+
+// ================= RAFT CHAPTER =================
+var raft={id:'raft',title:'Raft',sub:'agreeing on one log',h:460,s:null,tps:28,
+ legend:'<span><i style="background:'+C.fol+'"></i>follower</span><span><i style="background:'+C.cand+'"></i>candidate</span><span><i style="background:'+C.lead+'"></i>leader</span><span><i style="background:'+C.dead+'"></i>crashed</span><span><i style="background:'+C.msg+'"></i>message</span><span>ring = election timer</span>',
+ steps:[
+  {t:'Why servers need to agree',p:['A bank, a chat app or a database can\'t live on one computer: if it dies, everything is gone. So five servers each keep a copy of the same list of commands, called a log.','The hard part is making all five agree on the same order of commands, even when some crash or the network breaks. Raft is a recipe for that. Press Play.'],setup:function(){raft.reset(3,true)},acts:[]},
+  {t:'Leader election',p:['Every server has an election timer (the ring). If it hears nothing from a leader before the ring runs out, it becomes a candidate (orange) and asks the others for votes.','Each server votes once per round. Whoever gets a majority (3 of 5) becomes the leader (green) and sends regular heartbeats, which reset everyone\'s timers.'],setup:function(){raft.reset(5,true)},acts:[]},
+  {t:'Terms: numbered rounds',p:['Each election starts a new term, the number inside each server. A server that sees a higher term immediately steps down and follows.','That\'s how an old leader that wakes up after a crash learns it\'s out of date. Crash the leader and watch the term go up.'],setup:function(){raft.reset(7,false,300)},acts:[['Crash the leader','warn',function(){raft.crashLeader()}],['Restart crashed servers','',function(){raft.restartAll()}]]},
+  {t:'Copying the log',p:['Clients send commands to the leader. The leader adds each one to its log (outlined box) and sends it to the others with the next heartbeat.','Once a majority has stored it, the entry is committed (filled box). Committed entries are never lost, whatever crashes later.'],setup:function(){raft.reset(9,false,300)},acts:[['Send a command','hot',function(){raft.client()}],['Send 3 commands','',function(){raft.client();raft.client();raft.client()}]]},
+  {t:'Crashes and network splits',p:['Crash the leader after a few commits: a new leader is elected and it still has every committed entry.','Split the network 2 | 3: the side with 2 servers can\'t reach a majority, so it can\'t commit anything. The side with 3 elects its own leader and carries on. Heal it and the minority catches up.'],setup:function(){raft.reset(12,false,300);for(var i=0;i<3;i++){raft.client();raft.run(60)}},acts:[['Send a command','hot',function(){raft.client()}],['Crash the leader','warn',function(){raft.crashLeader()}],['Split the network','warn',function(){raft.split()}],['Heal','',function(){raft.heal()}]]},
+  {t:'Your turn',p:['Tap any server to crash or restart it. Try crashing 3 of the 5: with no majority, nothing new can commit until one comes back.'],setup:function(){raft.reset(21,false,300)},acts:[['Send a command','hot',function(){raft.client()}],['Split the network','warn',function(){raft.split()}],['Heal','',function(){raft.heal()}],['Restart all','',function(){raft.restartAll()}]]}
+ ],
+ reset:function(seed,fresh,pre){raft.s=SYS.raftNew(seed);if(pre)raft.run(pre);raft.tick=raft.s.t},
+ run:function(n){for(var i=0;i<n;i++)SYS.raftStep(raft.s)},
+ step:function(){SYS.raftStep(raft.s)},
+ client:function(){var c=SYS.raftClient(raft.s);note(c?'Command '+c+' sent to the leader S'+(SYS.raftLeader(raft.s).id+1)+'.':'No leader right now, so the command is refused. Wait for an election.')},
+ crashLeader:function(){var L=SYS.raftLeader(raft.s);if(!L){note('There\'s no leader right now.');return}SYS.raftCrash(raft.s,L.id);note('S'+(L.id+1)+' crashed. Watch the rings: whoever runs out first starts an election.')},
+ restartAll:function(){raft.s.nodes.forEach(function(n){if(!n.alive)SYS.raftRestart(raft.s,n.id)});note('Crashed servers are back. They rejoin as followers and catch up from the leader.')},
+ split:function(){var L=SYS.raftLeader(raft.s),a=L?L.id:0,g=raft.s.nodes.map(function(n){return n.id===a||n.id===(a+1)%5?0:1});SYS.raftPartition(raft.s,g);note('Network split: S'+(a+1)+' and S'+((a+1)%5+1)+' are cut off from the other three.')},
+ heal:function(){SYS.raftPartition(raft.s,null);note('Network healed. Everyone can talk again.')},
+ pos:function(i){var a=-Math.PI/2+i*2*Math.PI/5;return{x:W/2+Math.cos(a)*118,y:150+Math.sin(a)*112}},
+ tap:function(i){var n=raft.s.nodes[i];if(n.alive)SYS.raftCrash(raft.s,i);else SYS.raftRestart(raft.s,i);note('S'+(i+1)+(n.alive?' restarted.':' crashed.'))},
+ clock:function(){var L=SYS.raftLeader(raft.s);return 'tick '+raft.s.t+(L?' · leader S'+(L.id+1)+', term '+L.term:' · no leader')},
+ draw:function(){
+  var s=raft.s;clear();svg.setAttribute('viewBox','0 0 '+W+' 460');
+  if(s.part){el('text',{x:W/2,y:22,'text-anchor':'middle','font-size':13,fill:C.dead,'font-weight':700},null,'network split')}
+  // messages
+  s.msgs.forEach(function(m){var a=raft.pos(m.from),b=raft.pos(m.to),k=Math.min(1,(s.t-m.born)/Math.max(1,m.at-m.born));var x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;var blocked=s.part&&s.part[m.from]!==s.part[m.to];
+   var col=m.type==='RV'||m.type==='RVR'?C.cand:C.msg,r=m.type==='AE'&&m.entries.length?6:4;
+   el('circle',{cx:x,cy:y,r:r,fill:m.type.length===3?'#fff':col,stroke:col,'stroke-width':2,opacity:blocked?.25:1})});
+  // nodes
+  s.nodes.forEach(function(n,i){var p=raft.pos(i),col=!n.alive?C.dead:n.state==='leader'?C.lead:n.state==='candidate'?C.cand:C.fol;
+   var g=el('g',{style:'cursor:pointer'});g.addEventListener('click',function(){if(raft.free)raft.tap(i)});
+   if(s.part)el('circle',{cx:p.x,cy:p.y,r:44,fill:s.part[i]?'#e8eefc':'#fbeee0'},g);
+   el('circle',{cx:p.x,cy:p.y,r:36,fill:'none',stroke:C.soft,'stroke-width':5},g);
+   if(n.alive&&n.state!=='leader'){var f=Math.min(1,n.el/n.to),len=2*Math.PI*36;el('circle',{cx:p.x,cy:p.y,r:36,fill:'none',stroke:col,'stroke-width':5,'stroke-dasharray':(len*(1-f))+' '+len,transform:'rotate(-90 '+p.x+' '+p.y+')','stroke-linecap':'round'},g)}
+   el('circle',{cx:p.x,cy:p.y,r:29,fill:col},g);
+   el('text',{x:p.x,y:p.y-4,'text-anchor':'middle','font-size':15,'font-weight':800,fill:'#fff'},g,'S'+(i+1));
+   el('text',{x:p.x,y:p.y+13,'text-anchor':'middle','font-size':11,fill:'#fff'},g,n.alive?'term '+n.term:'down');
+   if(n.state==='leader'&&n.alive)el('text',{x:p.x,y:p.y-44,'text-anchor':'middle','font-size':12,'font-weight':800,fill:C.lead},g,'LEADER');
+  });
+  // logs
+  var top=292;el('text',{x:16,y:top,'font-size':12,fill:C.mut,'font-weight':700},null,'Each server\'s log (filled = committed)');
+  var maxLen=Math.max(8,Math.max.apply(null,s.nodes.map(function(n){return n.log.length}))),w=Math.min(34,(W-70)/maxLen);
+  s.nodes.forEach(function(n,i){var y=top+10+i*31;el('text',{x:16,y:y+19,'font-size':13,'font-weight':700,fill:n.alive?C.ink:C.dead},null,'S'+(i+1));
+   var start=Math.max(0,n.log.length-Math.floor((W-70)/w));
+   for(var k=start;k<n.log.length;k++){var e=n.log[k],x=52+(k-start)*w,com=k<=n.commit;
+    el('rect',{x:x,y:y,width:w-4,height:26,rx:5,fill:com?C.ink:'#fff',stroke:C.ink,'stroke-width':1.5,opacity:n.alive?1:.45});
+    el('text',{x:x+(w-4)/2,y:y+13,'text-anchor':'middle','font-size':11,'font-weight':700,fill:com?'#fff':C.ink},null,e.cmd);
+    el('text',{x:x+(w-4)/2,y:y+23,'text-anchor':'middle','font-size':8,fill:com?'#c9d3ea':C.mut},null,'t'+e.term)}
+   if(!n.log.length)el('text',{x:52,y:y+18,'font-size':12,fill:C.line},null,'empty')});
+ }};
+
+// ================= CACHE CHAPTER =================
+var cache={id:'cache',title:'Caches',sub:'what to throw out',h:460,tps:2.2,i:0,seq:SYS.SEQ.slice(),cap:4,show:['FIFO'],
+ legend:'<span><i style="background:'+C.lead+'"></i>hit</span><span><i style="background:'+C.dead+'"></i>miss</span><span><i style="background:'+C.cand+'"></i>SIEVE visited bit</span>',
+ steps:[
+  {t:'Why caches fill up',p:['A cache is a small, fast shelf next to a big, slow warehouse. Reading from the shelf is a hit, going to the warehouse is a miss. The shelf here holds only 4 items, and requests (the letters) keep coming.','When the shelf is full and a new item arrives, something has to go. Which one you throw out decides how many hits you get.'],show:['FIFO']},
+  {t:'FIFO: first in, first out',p:['The simplest rule: throw out whatever has been on the shelf longest, like a queue. The small number is when each item arrived.','Problem: A is requested again and again, but FIFO still throws it out just because it arrived early.'],show:['FIFO']},
+  {t:'LRU: least recently used',p:['Throw out the item that hasn\'t been used for the longest time. Every hit refreshes an item, so popular things stay.','The weak spot: a burst of one-off requests (E F G H here) pushes out the popular items, because each new letter is "recent".'],show:['LRU']},
+  {t:'LFU: least frequently used',p:['Count how often each item is used and throw out the least popular. A, used many times, is very safe.','The weak spot: old counts never fade. Something that was popular last week can hog the shelf long after people stopped asking for it.'],show:['LFU']},
+  {t:'SIEVE: a hand and a bit',p:['A newer, very simple method. Each item has one "visited" bit (orange dot), set when it gets a hit. A hand sweeps from the oldest item: a visited item gets its bit cleared and survives; the first unvisited one is thrown out.','One-off items never get their bit set, so they leave quickly. Popular items keep getting spared. It\'s cheap, and often beats LRU.'],show:['SIEVE']},
+  {t:'The race',p:['All four methods, same requests, same 4-slot shelf. Watch the hit counters. Type your own letters to try other patterns, like a loop of 5 (A B C D E A B C D E) where FIFO and LRU get zero hits.'],show:['FIFO','LRU','LFU','SIEVE'],custom:true}
+ ],
+ reset:function(){cache.runs={};SYS.POLICIES.forEach(function(p){cache.runs[p]=SYS.cacheRun(p,cache.cap,cache.seq)});cache.i=0},
+ step:function(){if(cache.i<cache.seq.length)cache.i++;else{cache.done=true}},
+ clock:function(){return 'request '+Math.min(cache.i,cache.seq.length)+' of '+cache.seq.length},
+ draw:function(){
+  clear();var rows=cache.show.length,rowH=rows>1?86:200,H=110+rows*rowH+(rows>1?0:40);svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  // request strip
+  el('text',{x:16,y:24,'font-size':12,fill:C.mut,'font-weight':700},null,'Requests');
+  var n=cache.seq.length,w=Math.min(34,(W-32)/n);
+  cache.seq.forEach(function(k,j){var x=16+j*w,cur=j===cache.i-1;el('rect',{x:x,y:34,width:w-3,height:30,rx:6,fill:cur?C.ink:j<cache.i?C.soft:'#fff',stroke:cur?C.ink:C.line});
+   el('text',{x:x+(w-3)/2,y:54,'text-anchor':'middle','font-size':w<24?11:14,'font-weight':700,fill:cur?'#fff':j<cache.i?C.mut:C.ink},null,k)});
+  cache.show.forEach(function(p,r){
+   var y0=96+r*rowH,st=cache.i?cache.runs[p][cache.i-1]:null,hits=cache.i?cache.runs[p].slice(0,cache.i).filter(function(x){return x.hit}).length:0;
+   el('text',{x:16,y:y0+14,'font-size':16,'font-weight':800,fill:C.ink},null,p);
+   el('text',{x:W-16,y:y0+14,'text-anchor':'end','font-size':13,fill:C.mut},null,hits+' hits · '+(cache.i-hits)+' misses');
+   if(st){el('text',{x:80,y:y0+14,'font-size':13,'font-weight':700,fill:st.hit?C.lead:C.dead},null,st.req+': '+(st.hit?'hit':'miss'+(st.evicted?', threw out '+st.evicted:'')))}
+   var big=rows===1,gap=big?16:12,sw=Math.min(big?120:96,(W-32-3*gap)/4),sh=big?110:52,x0=16;
+   for(var k=0;k<cache.cap;k++){var x=x0+k*(sw+gap),y=y0+26,it=st&&st.items[k];
+    var isReq=it&&st&&it.k===st.req;
+    el('rect',{x:x,y:y,width:sw,height:sh,rx:10,fill:isReq?(st.hit?'#dff3ee':'#f8e3e0'):'#fff',stroke:isReq?(st.hit?C.lead:C.dead):C.line,'stroke-width':isReq?2.5:1.5});
+    if(!it){el('text',{x:x+sw/2,y:y+sh/2+5,'text-anchor':'middle','font-size':12,fill:C.line},null,'empty');continue}
+    el('text',{x:x+sw/2,y:y+(big?52:30),'text-anchor':'middle','font-size':big?36:22,'font-weight':800,fill:C.ink},null,it.k);
+    var meta=p==='FIFO'?'arrived #'+it.ins:p==='LRU'?'used #'+it.used:p==='LFU'?'used '+it.freq+'×':(it.vis?'visited':'not visited');
+    el('text',{x:x+sw/2,y:y+(big?82:46),'text-anchor':'middle','font-size':big?13:10,fill:C.mut},null,meta);
+    if(p==='SIEVE'&&it.vis)el('circle',{cx:x+sw-12,cy:y+12,r:big?7:5,fill:C.cand});
+    if(p==='SIEVE'&&st.hand===k){var hx=x+sw/2,hy=y+sh+6;el('path',{d:'M'+hx+' '+hy+' l-8 12 h16 z',fill:C.cand});if(big)el('text',{x:hx,y:hy+28,'text-anchor':'middle','font-size':12,fill:C.cand,'font-weight':700},null,'hand')}}
+   if(big){el('text',{x:16,y:y0+26+sh+(p==='SIEVE'?52:34),'font-size':12,fill:C.mut},null,p==='SIEVE'?'Oldest on the left. The hand remembers where it stopped.':'Slots in arrival order, oldest on the left.')}
+  });
+  if(cache.i>=cache.seq.length&&rows>1){var best=cache.show.map(function(p){return[p,cache.runs[p].filter(function(x){return x.hit}).length]}).sort(function(a,b){return b[1]-a[1]});
+   el('text',{x:W/2,y:H-10,'text-anchor':'middle','font-size':14,'font-weight':800,fill:C.lead},null,'Most hits: '+best.filter(function(b){return b[1]===best[0][1]}).map(function(b){return b[0]}).join(' and ')+' ('+best[0][1]+')')}
+ }};
+
+// ================= WORKERS CHAPTER =================
+var work={id:'work',title:'Slow workers',sub:'spotting stragglers',h:460,tps:22,s:null,lastRun:null,
+ legend:'<span><i style="background:'+C.msg+'"></i>heartbeat</span><span><i style="background:'+C.lead+'"></i>shard done</span><span><i style="background:'+C.cand+'"></i>backup copy</span><span><i style="background:'+C.dead+'"></i>dead</span>',
+ steps:[
+  {t:'A search split into shards',p:['A search engine can\'t scan billions of pages on one machine. The coordinator (top) splits the job into 12 shards and hands them to 4 workers. Each bar is a worker\'s progress on its current shard.','The search is only finished when the last shard is done. So one slow machine slows down everyone\'s answer.'],cfg:{backups:false}},
+  {t:'Heartbeats',p:['Every few ticks, each worker sends a small "I\'m alive, I\'m this far along" message, a heartbeat (blue dots). The coordinator notes when it last heard from each worker.','Heartbeats are cheap, so the coordinator always has a rough picture of who is working and how fast.'],cfg:{backups:false}},
+  {t:'A worker dies',p:['Crash worker 3. Its heartbeats stop. After '+SYS.DEAD+' silent ticks the coordinator declares it dead and puts its shard back in the queue for someone else.','Silence is the only signal: the coordinator can\'t tell a crashed machine from a very slow network, so it picks a timeout.'],cfg:{backups:false},acts:[['Crash worker 3','warn',function(){work.s.workers[2].alive=false;note('Worker 3 stopped. Watch its "last heard" count climb.')}],['Start over','',function(){work.reset()}]]},
+  {t:'The sneaky case: slow, not dead',p:['Now make worker 2 slow, like a machine with a bad disk. It still sends heartbeats, so it isn\'t dead, but its progress crawls.','The coordinator compares progress rates. A worker going at less than half the typical speed gets flagged as a straggler (orange label). Without a fix, everyone waits for it.'],cfg:{backups:false},acts:[['Make worker 2 slow','warn',function(){work.s.workers[1].speed=0.15;note('Worker 2 now runs at 15% speed.')}],['Start over','',function(){work.reset()}]]},
+  {t:'Backup tasks',p:['The fix: when workers run out of shards, the coordinator starts a backup copy of the straggler\'s shard on an idle worker. Whichever copy finishes first wins, and the other is cancelled.','It costs a bit of extra work but saves a lot of time. Run it with and without backups and compare the finish times.'],cfg:{backups:true,slow:true},acts:[['Backups on','hot',function(){work.reset({backups:true,slow:true})}],['Backups off','',function(){work.reset({backups:false,slow:true})}]]},
+  {t:'Your turn',p:['Mix it up: crash one worker and slow another, with backups on. The job still finishes, just later.'],cfg:{backups:true},acts:[['Make worker 2 slow','warn',function(){work.s.workers[1].speed=0.15}],['Crash worker 3','warn',function(){work.s.workers[2].alive=false}],['Restart worker 3','',function(){work.s.workers[2].alive=true}],['Start over','',function(){work.reset()}]]}
+ ],
+ reset:function(cfg){cfg=cfg||work.cfg||{};work.cfg=cfg;if(work.s&&work.s.finished!==null)work.lastRun={t:work.s.finished,b:work.s.backups,slow:work.s.workers[1].speed<1};work.s=SYS.workNew({backups:cfg.backups});if(cfg.slow)work.s.workers[1].speed=0.15},
+ step:function(){SYS.workStep(work.s)},
+ clock:function(){var s=work.s;return s.finished!==null?'finished in '+s.finished+' ticks':'tick '+s.t+' · '+s.done+'/12 shards'},
+ draw:function(){
+  var s=work.s,ph=W<600;clear();var bw=ph?180:132,bh=118,wy=ph?104:150,sy=ph?wy+2*(bh+14)+20:300,sz=ph?(W-32)/6:47,ly=sy+(ph?2:1)*(sz*.72+8)+28,H=ly+4*19+14;svg.setAttribute('viewBox','0 0 '+W+' '+H);
+  var cx=W/2;el('rect',{x:cx-130,y:12,width:260,height:62,rx:12,fill:C.ink});
+  el('text',{x:cx,y:36,'text-anchor':'middle','font-size':15,'font-weight':800,fill:'#fff'},null,'Coordinator');
+  el('text',{x:cx,y:58,'text-anchor':'middle','font-size':12,fill:'#c9d3ea'},null,'queue: '+(s.queue.length?s.queue.map(function(x){return x+1}).join(' '):'empty')+(s.backups?' · backups on':' · backups off'));
+  var strag=SYS.stragglers(s).map(function(w){return w.id});
+  s.workers.forEach(function(w,i){var x=ph?14+(i%2)*(bw+12):14+i*146,y=ph?wy+Math.floor(i/2)*(bh+14):wy,dead=w.dead||!w.alive,mx=x+bw/2;
+   el('line',{x1:mx,y1:y,x2:cx,y2:74,stroke:C.soft,'stroke-width':2});
+   if(w.alive&&w.beat<5){var k=w.beat/5;el('circle',{cx:mx+(cx-mx)*k,cy:y-(y-78)*k,r:5,fill:C.msg})}
+   el('rect',{x:x,y:y,width:bw,height:bh,rx:12,fill:'#fff',stroke:dead?C.dead:strag.indexOf(i)>=0?C.cand:C.line,'stroke-width':dead||strag.indexOf(i)>=0?2.5:1.5});
+   el('text',{x:x+12,y:y+22,'font-size':14,'font-weight':800,fill:dead?C.dead:C.ink},null,'Worker '+(i+1));
+   el('text',{x:x+bw-12,y:y+22,'text-anchor':'end','font-size':11,fill:C.mut},null,w.speed<1?'slow':'');
+   var T=w.task!==null?s.tasks[w.task]:null,p=T?Math.min(1,w.prog/T.size):0;
+   el('text',{x:x+12,y:y+44,'font-size':12,fill:C.mut},null,!w.alive?'crashed':T?'shard '+(T.id+1)+(w.backup?' (backup)':''):'idle');
+   el('rect',{x:x+12,y:y+52,width:bw-24,height:12,rx:6,fill:C.soft});
+   el('rect',{x:x+12,y:y+52,width:(bw-24)*p,height:12,rx:6,fill:w.backup?C.cand:C.msg});
+   el('text',{x:x+12,y:y+84,'font-size':11,fill:C.mut},null,'last heard: '+(s.t-w.last)+' ticks ago');
+   el('text',{x:x+12,y:y+104,'font-size':12,'font-weight':800,fill:dead?C.dead:strag.indexOf(i)>=0?C.cand:C.lead},null,dead?'DEAD':strag.indexOf(i)>=0?'STRAGGLER':'ok');
+  });
+  el('text',{x:16,y:sy-10,'font-size':12,fill:C.mut,'font-weight':700},null,'Shards');
+  if(work.lastRun&&s.finished!==null)el('text',{x:W-16,y:sy-10,'text-anchor':'end','font-size':12,fill:C.mut},null,'last run: '+work.lastRun.t+' ticks ('+(work.lastRun.b?'backups on':'backups off')+')');
+  s.tasks.forEach(function(T,j){var per=ph?6:12,x=16+(j%per)*sz,y=sy+Math.floor(j/per)*(sz*.72+8),col=T.state==='done'?C.lead:T.state==='running'?'#fff':C.soft;
+   el('rect',{x:x,y:y,width:sz-5,height:sz*.72,rx:7,fill:col,stroke:T.runs.length>1&&T.state!=='done'?C.cand:T.state==='running'?C.msg:C.line,'stroke-width':T.runs.length>1?2.5:1.5});
+   el('text',{x:x+(sz-5)/2,y:y+sz*.36+5,'text-anchor':'middle','font-size':13,'font-weight':700,fill:T.state==='done'?'#fff':C.ink},null,j+1)});
+  el('text',{x:16,y:ly-6,'font-size':12,fill:C.mut,'font-weight':700},null,'What the coordinator did');
+  s.log.slice(0,4).forEach(function(l,k){el('text',{x:16,y:ly+14+k*19,'font-size':ph?12:13,fill:l.k==='dead'||l.k==='requeue'?C.dead:l.k==='backup'||l.k==='cancel'?'#a06a10':l.k==='finish'?C.lead:C.ink,opacity:1-k*.18},null,'t'+l.t+'  '+l.txt)});
+ }};
+
+// ================= shell =================
+var CH=[raft,cache,work],cur=null,stepI=0,playing=false,acc=0,last=0;
+$('nav').innerHTML=CH.map(function(c,i){return '<button data-i="'+i+'"><b>'+c.title+'</b><small>'+c.sub+'</small></button>'}).join('');
+[].forEach.call($('nav').children,function(b){b.onclick=function(){open(+b.dataset.i,0)}});
+function open(ci,si){cur=CH[ci];stepI=si;[].forEach.call($('nav').children,function(b,i){b.classList.toggle('on',i===ci)});$('legend').innerHTML=cur.legend;setStep();try{history.replaceState(null,'','#'+cur.id)}catch(e){}}
+function setStep(){var st=cur.steps[stepI];note('');
+ $('sn').textContent='Step '+(stepI+1)+' of '+cur.steps.length;$('st').textContent=st.t;$('sp').innerHTML=st.p.map(function(x){return '<p>'+x+'</p>'}).join('');
+ $('dots').innerHTML=cur.steps.map(function(_,i){return '<i class="'+(i===stepI?'on':'')+'"></i>'}).join('');
+ $('prev').disabled=stepI===0;$('next').textContent=stepI===cur.steps.length-1?(CH.indexOf(cur)<CH.length-1?'Next topic':'Start again'):'Next';
+ raft.free=cur===raft&&stepI===cur.steps.length-1;
+ if(cur===raft){st.setup()}
+ if(cur===cache){cache.show=st.show;if(!st.custom){cache.seq=SYS.SEQ.slice()}cache.reset()}
+ if(cur===work){work.lastRun=null;work.s=null;work.reset(st.cfg)}
+ var a=$('acts');a.innerHTML='';(st.acts||[]).forEach(function(x){var b=document.createElement('button');b.textContent=x[0];if(x[1])b.className=x[1];b.onclick=function(){x[2]();draw()};a.appendChild(b)});
+ if(st.custom){var inp=document.createElement('input');inp.placeholder='Your letters, e.g. A B C D E A B C D E';inp.value=cache.seq.join(' ');var go=document.createElement('button');go.textContent='Use these';go.className='hot';
+  go.onclick=function(){var q=inp.value.toUpperCase().replace(/[^A-Z]/g,' ').trim().split(/\s+/).filter(Boolean).slice(0,40);if(q.length<2){note('Type at least two letters.');return}cache.seq=q;cache.reset();setPlay(true)};a.appendChild(inp);a.appendChild(go)}
+ setPlay(true);draw()}
+function setPlay(on){playing=on;$('play').textContent=on?'❚❚ Pause':'▶ Play'}
+$('play').onclick=function(){if(cur===cache&&cache.i>=cache.seq.length){cache.i=0}if(cur===work&&work.s.finished!==null)work.reset();setPlay(!playing)};
+$('stepB').onclick=function(){setPlay(false);cur.step();draw()};
+$('prev').onclick=function(){if(stepI>0){stepI--;setStep()}};
+$('next').onclick=function(){if(stepI<cur.steps.length-1){stepI++;setStep()}else{var ci=CH.indexOf(cur);open(ci<CH.length-1?ci+1:0,0);window.scrollTo({top:0,behavior:'smooth'})}};
+function draw(){cur.draw();$('clock').textContent=cur.clock()}
+function frame(ts){var dt=Math.min(0.1,(ts-(last||ts))/1000);last=ts;
+ if(playing&&cur){acc+=dt*cur.tps*(+$('speed').value);var n=0;while(acc>=1&&n++<200){acc-=1;cur.step();if(cur===cache&&cache.i>=cache.seq.length){setPlay(false);acc=0;break}if(cur===work&&work.s.finished!==null){setPlay(false);acc=0;break}}draw()}
+ requestAnimationFrame(frame)}
+document.addEventListener('visibilitychange',function(){if(document.hidden)setPlay(false)});
+window.__sys={open:open,cur:function(){return cur},step:function(){return stepI},raft:raft,cache:cache,work:work,setPlay:setPlay,draw:draw};
+var start=Math.max(0,CH.findIndex(function(c){return '#'+c.id===location.hash}));open(start,0);requestAnimationFrame(frame);
+})();
+</script>
+<style id="cg-style">
+#cg-btn,#cg-pop,#cg-pop *{box-sizing:border-box}
+#cg-btn{position:fixed;top:calc(16px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #18223a;border-radius:22px 22px 22px 6px;background:#12977f;color:#ffffff;font:800 16px/1 "Avenir Next","Segoe UI",system-ui,sans-serif;box-shadow:3px 3px 0 #0e1628;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
+#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0e1628}
+#cg-btn:focus-visible{outline:3px solid #18223a;outline-offset:3px}
+#cg-pop{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.45);touch-action:pan-y}
+#cg-pop.on{display:grid}
+#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #18223a;border-radius:22px 22px 22px 6px;background:#ffffff;color:#18223a;font:500 16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;box-shadow:6px 6px 0 #0e1628;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
+#cg-card h2{margin:0 44px 12px 0;font:800 21px/1.2 "Avenir Next","Segoe UI",system-ui,sans-serif;color:#18223a}
+#cg-card ol{margin:0;padding:0;list-style:none;counter-reset:cg}
+#cg-card li{counter-increment:cg;position:relative;padding:0 0 11px 38px;margin:0}
+#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#18223a;color:#ffffff;font:800 14px/27px system-ui,sans-serif;text-align:center}
+#cg-x{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border:2px solid #18223a;border-radius:50%;background:transparent;color:#18223a;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
+#cg-x:focus-visible,#cg-ok:focus-visible{outline:3px solid #18223a;outline-offset:2px}
+#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #18223a;border-radius:14px;background:#18223a;color:#ffffff;font:800 17px/1 "Avenir Next","Segoe UI",system-ui,sans-serif;cursor:pointer}
+#cg-card small{display:block;margin-top:12px;font-size:12px;opacity:.7}
+@media (prefers-reduced-motion:reduce){#cg-btn{transition:none}}
+
+</style>
+<button id="cg-btn" type="button" aria-haspopup="dialog" aria-controls="cg-pop"><b style="font-size:19px;font-weight:900" aria-hidden="true">?</b>Guide</button>
+<div id="cg-pop" role="dialog" aria-modal="true" aria-labelledby="cg-h"><div id="cg-card">
+<button id="cg-x" type="button" aria-label="Close guide">✕</button>
+<h2 id="cg-h">How to use Systems, drawn out</h2><ol><li>Pick a topic at the top: Raft (how servers agree), Caches (what to throw out) or Slow workers (spotting stragglers).</li><li>Each topic is 6 short steps. Read the card, watch the drawing, then tap Next.</li><li>Play, Pause and Step control the simulation. Change the speed with the 1× menu.</li><li>The buttons on each card let you break things on purpose: crash a leader, split the network, slow a worker.</li><li>In the last Raft step, tap any server to crash or restart it. In the cache race, type your own letters.</li><li>The rules are simplified, but they follow the real ideas: Raft voting and log copying, four real cache policies, and backup tasks.</li></ol>
+<button id="cg-ok" type="button">Got it</button>
+<small>Made by Claude, an AI, from an Instagram comment.</small>
+</div></div>
+<script>(function(){var b=document.getElementById('cg-btn'),p=document.getElementById('cg-pop'),last=null;
+function stop(e){e.stopPropagation()}
+['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup'].forEach(function(t){b.addEventListener(t,stop);p.addEventListener(t,stop)});
+function open(){last=document.activeElement;try{}catch(e){}p.classList.add('on');document.getElementById('cg-ok').focus()}
+function shut(){p.classList.remove('on');if(last&&last.focus)try{last.focus()}catch(e){}else b.focus()}
+b.addEventListener('click',open);document.getElementById('cg-x').addEventListener('click',shut);document.getElementById('cg-ok').addEventListener('click',shut);
+p.addEventListener('click',function(e){if(e.target===p)shut()});
+p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();shut()}if(e.key==='Tab'){var f=p.querySelectorAll('button'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+})();</script>
+</body>
+</html>
