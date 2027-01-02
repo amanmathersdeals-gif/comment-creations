@@ -1,0 +1,881 @@
+<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; form-action 'none'; base-uri 'none'"><meta name="robots" content="noindex">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d3b8f">
+<title>Kaagaz: merge, split, rotate and sign PDFs on your phone</title>
+<style>
+:root{--ink:#14296b;--blue:#1d3b8f;--desk:#dfe6f3;--sheet:#fff;--line:#b9c5de;--hi:#ffc928;--bad:#b3261e;--soft:#5a6a93}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:var(--desk);color:var(--ink);font:16px/1.45 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+button,label.btn{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 14px;background:var(--blue);color:#fff;position:relative;overflow:hidden}
+header:after{content:"";position:absolute;right:-30px;bottom:-34px;width:150px;height:110px;background:#fff;opacity:.1;transform:rotate(-9deg);border-radius:4px}
+header h1{font-size:30px;font-weight:800;letter-spacing:-.5px;padding-right:110px}
+header p{margin-top:2px;font-size:15px;opacity:.9;max-width:34em;padding-right:10px}
+.private{display:inline-block;margin-top:10px;font-size:13px;background:rgba(255,255,255,.14);border-radius:6px;padding:4px 9px}
+main{max-width:980px;margin:0 auto;padding:16px 14px}
+.drop{display:block;border:2.5px dashed var(--line);border-radius:14px;background:rgba(255,255,255,.55);padding:26px 16px;text-align:center}
+.drop.over{border-color:var(--blue);background:#fff}
+.drop b{display:block;font-size:19px}
+.drop span{color:var(--soft);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:700}
+.btn.main{background:var(--ink);color:#fff}
+.btn.hi{background:var(--hi);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.drop .btn{margin-top:12px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;max-width:100%}
+.chip i{font-style:normal;width:12px;height:12px;border-radius:3px;flex:none}
+.chip em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{border:0;background:none;width:28px;height:28px;border-radius:50%;font-size:18px;line-height:1}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.bar .count{margin-right:auto;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;background:#fff;border-radius:10px;border:2px solid transparent;box-shadow:0 1px 0 var(--line);padding:8px;display:flex;flex-direction:column;gap:6px}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(29,59,143,.18)}
+.card.drag{opacity:.4}
+.thumb{position:relative;display:flex;align-items:center;justify-content:center;height:180px;background:#eef2f9;border-radius:6px;overflow:hidden}
+.thumb canvas{max-width:100%;max-height:100%;box-shadow:0 1px 4px rgba(20,41,107,.25);background:#fff}
+.thumb .tick{position:absolute;left:6px;top:6px;width:28px;height:28px;border-radius:7px;border:2px solid var(--ink);background:#fff;display:flex;align-items:center;justify-content:center;font-weight:900}
+.card.sel .tick{background:var(--blue);color:#fff;border-color:var(--blue)}
+.thumb .pen{position:absolute;right:6px;bottom:6px;background:var(--hi);border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700}
+.meta{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+.meta i{width:10px;height:10px;border-radius:3px;flex:none}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tools button{height:38px;border:1.5px solid var(--line);background:#fff;border-radius:8px;font-size:17px;padding:0}
+.tools button:active{background:var(--desk)}
+.empty{text-align:center;color:var(--soft);padding:30px 10px}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:2px solid var(--ink);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;justify-content:center}
+.save input{min-width:0;flex:1;max-width:340px;height:44px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}
+.save .btn{flex:none}
+.msg{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;font-size:15px;z-index:30;max-width:90vw;display:none}
+.msg.bad{background:var(--bad)}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(96vw,720px);width:100%;color:var(--ink);background:#fff;margin:auto}
+dialog::backdrop{background:rgba(12,22,58,.6)}
+.dlg{padding:16px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{font-size:20px}
+.dlg p{font-size:14px;color:var(--soft)}
+#pad{width:100%;height:200px;border:2px dashed var(--line);border-radius:10px;touch-action:none;background:#fff;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row .grow{margin-right:auto}
+.inks{display:flex;gap:8px}
+.inks button{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
+.inks button.on{box-shadow:0 0 0 3px var(--ink)}
+#stage{position:relative;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage canvas{display:block;width:100%;height:100%;box-shadow:0 1px 6px rgba(20,41,107,.3)}
+#stamp{position:absolute;border:2px dashed var(--blue);cursor:move;touch-action:none}
+#stamp img{width:100%;height:100%;display:block;pointer-events:none}
+#grip{position:absolute;right:-14px;bottom:-14px;width:28px;height:28px;border-radius:50%;background:var(--hi);border:2px solid var(--ink);cursor:nwse-resize;touch-action:none}
+.stagewrap{background:#eef2f9;border-radius:10px;padding:12px;overflow:hidden}
+.foot{margin:26px 0 0;text-align:center;font-size:13px;color:var(--soft)}
+.foot a{color:var(--ink)}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+@media (max-width:420px){.grid{grid-template-columns:repeat(2,1fr);gap:10px}.thumb{height:150px}header h1{font-size:27px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>Kaagaz</h1>
+<p>Merge, split, reorder, rotate and sign PDFs.</p>
+<span class="private">Your files never leave this phone. Nothing is uploaded.</span>
+</header>
+<main>
+<label class="drop" id="drop">
+<b>Add PDF files</b>
+<span>Pick one or more. Add more any time to merge them.</span><br>
+<span class="btn main">Choose PDFs</span>
+<input type="file" id="pick" accept="application/pdf,.pdf" multiple>
+</label>
+<div class="files" id="files"></div>
+<div class="bar" id="bar" hidden>
+<span class="count" id="count"></span>
+<button class="btn" id="selAll">Select all</button>
+<button class="btn hi" id="sign">✍ Sign</button>
+<button class="btn" id="delSel">Remove selected</button>
+</div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty">Your pages will show up here.</div>
+<p class="foot">Made by Claude, an AI, for the Instagram comments. More apps at <a href="https://amanmathersdeals-gif.github.io" rel="noopener">amanmathersdeals-gif.github.io</a></p>
+</main>
+<div class="save">
+<input id="name" value="kaagaz.pdf" aria-label="File name">
+<button class="btn main" id="saveAll" disabled>Save PDF</button>
+</div>
+<div class="msg" id="msg" role="status"></div>
+
+<dialog id="dSign"><div class="dlg">
+<h2>Draw your signature</h2>
+<div class="row"><p class="grow">Sign with your finger in the box.</p><div class="inks" id="inks"><button data-c="#0b1f66" class="on" style="background:#0b1f66" aria-label="Blue ink"></button><button data-c="#111111" style="background:#111" aria-label="Black ink"></button></div></div>
+<canvas id="pad"></canvas>
+<div class="row"><button class="btn grow" id="padClear">Clear</button><button class="btn" id="padCancel">Cancel</button><button class="btn main" id="padOk">Use this</button></div>
+</div></dialog>
+
+<dialog id="dPlace"><div class="dlg">
+<h2 id="placeT">Place your signature</h2>
+<p>Drag it into place. Pull the yellow dot to resize.</p>
+<div class="stagewrap"><div id="stage"><canvas id="big"></canvas><div id="stamp"><img id="stampImg" alt="Your signature"><div id="grip"></div></div></div></div>
+<div class="row"><button class="btn grow" id="plRemove">Remove from page</button><button class="btn" id="plCancel">Cancel</button><button class="btn main" id="plOk">Done</button></div>
+</div></dialog>
+
+<script>
+/* Kaagaz core: reads PDFs, writes new PDFs from chosen pages (rotated, signed), and sketches pages.
+   Everything runs on the device. No page code here, so Node can test it. */
+var KZ = (function () {
+  'use strict';
+  // ---------- values ----------
+  function Ref(n, g) { this.n = n; this.g = g; }
+  function Name(v) { this.v = v; }
+  function Str(b) { this.b = b; }
+  function Kw(v) { this.v = v; }
+  function D() { this.m = new Map(); }
+  D.prototype.get = function (k) { return this.m.get(k); };
+  D.prototype.set = function (k, v) { this.m.set(k, v); return this; };
+  D.prototype.has = function (k) { return this.m.has(k); };
+  function Stream(dict, raw) { this.dict = dict; this.raw = raw; }
+  function nm(v) { return v instanceof Name ? v.v : null; }
+  function latin1(b) { var s = ''; for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; }
+  function bytes(s) { var b = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; }
+
+  // ---------- inflate (zlib or raw deflate), tolerant of damaged ends ----------
+  var LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LE = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  var DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DE = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  var ORD = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+  function huff(len, n) {
+    var count = new Uint16Array(16), offs = new Uint16Array(16), sym = new Uint16Array(n), i;
+    for (i = 0; i < n; i++) count[len[i]]++;
+    count[0] = 0; for (i = 1; i < 16; i++) offs[i] = offs[i - 1] + count[i - 1];
+    for (i = 0; i < n; i++) if (len[i]) sym[offs[len[i]]++] = i;
+    return { count: count, sym: sym };
+  }
+  var FIXL, FIXD;
+  function inflate(data) {
+    var pos = 0, bb = 0, bc = 0, out = new Uint8Array(Math.max(1024, data.length * 4)), op = 0;
+    if (data.length > 2 && (data[0] & 15) === 8 && ((data[0] << 8) | data[1]) % 31 === 0) pos = 2;
+    function bits(n) { while (bc < n) { if (pos >= data.length) throw 0; bb |= data[pos++] << bc; bc += 8; } var v = bb & ((1 << n) - 1); bb >>>= n; bc -= n; return v; }
+    function grow(n) { if (op + n > out.length) { var o = new Uint8Array(Math.max(out.length * 2, op + n)); o.set(out.subarray(0, op)); out = o; } }
+    function dec(h) { var code = 0, first = 0, index = 0; for (var l = 1; l < 16; l++) { code |= bits(1); var c = h.count[l]; if (code - c < first) return h.sym[index + (code - first)]; index += c; first += c; first <<= 1; code <<= 1; } throw 0; }
+    if (!FIXL) { var l = new Uint8Array(288), i; for (i = 0; i < 288; i++) l[i] = i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8; FIXL = huff(l, 288); var d = new Uint8Array(30).fill(5); FIXD = huff(d, 30); }
+    try {
+      var last;
+      do {
+        last = bits(1); var type = bits(2);
+        if (type === 0) {
+          bb = 0; bc = 0; if (pos + 4 > data.length) break;
+          var n = data[pos] | (data[pos + 1] << 8); pos += 4; n = Math.min(n, data.length - pos);
+          grow(n); out.set(data.subarray(pos, pos + n), op); op += n; pos += n;
+        } else if (type === 1 || type === 2) {
+          var lt = FIXL, dt = FIXD;
+          if (type === 2) {
+            var hl = bits(5) + 257, hd = bits(5) + 1, hc = bits(4) + 4, cl = new Uint8Array(19), k;
+            for (k = 0; k < hc; k++) cl[ORD[k]] = bits(3);
+            var ch = huff(cl, 19), lens = new Uint8Array(hl + hd);
+            for (k = 0; k < hl + hd;) {
+              var s = dec(ch);
+              if (s < 16) lens[k++] = s;
+              else { var rep = 0, val = 0; if (s === 16) { val = lens[k - 1]; rep = 3 + bits(2); } else if (s === 17) rep = 3 + bits(3); else rep = 11 + bits(7); while (rep-- && k < hl + hd) lens[k++] = val; }
+            }
+            lt = huff(lens.subarray(0, hl), hl); dt = huff(lens.subarray(hl), hd);
+          }
+          for (;;) {
+            var sy = dec(lt);
+            if (sy < 256) { grow(1); out[op++] = sy; }
+            else if (sy === 256) break;
+            else {
+              sy -= 257; if (sy >= 29) throw 0;
+              var len = LB[sy] + bits(LE[sy]), ds = dec(dt), dist = DB[ds] + bits(DE[ds]);
+              if (dist > op) throw 0;
+              grow(len); for (var j = 0; j < len; j++, op++) out[op] = out[op - dist];
+            }
+          }
+        } else throw 0;
+      } while (!last);
+    } catch (e) { /* keep what we have */ }
+    return out.subarray(0, op);
+  }
+  function predict(b, p) {
+    var pr = p && p.get('Predictor') || 1; if (pr < 2) return b;
+    var colors = p.get('Colors') || 1, bpc = p.get('BitsPerComponent') || 8, cols = p.get('Columns') || 1;
+    var bpp = Math.max(1, Math.ceil(colors * bpc / 8)), row = Math.ceil(cols * colors * bpc / 8);
+    if (pr === 2) { if (bpc !== 8) return b; var o2 = new Uint8Array(b); for (var r = 0; r + row <= o2.length; r += row) for (var i2 = bpp; i2 < row; i2++) o2[r + i2] = (o2[r + i2] + o2[r + i2 - bpp]) & 255; return o2; }
+    var rows = Math.floor(b.length / (row + 1)), out = new Uint8Array(rows * row), prev = new Uint8Array(row);
+    for (var y = 0; y < rows; y++) {
+      var f = b[y * (row + 1)], src = y * (row + 1) + 1, cur = out.subarray(y * row, y * row + row);
+      for (var x = 0; x < row; x++) {
+        var a = x >= bpp ? cur[x - bpp] : 0, up = prev[x], c = x >= bpp ? prev[x - bpp] : 0, v = b[src + x], pv;
+        if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1;
+        else if (f === 4) { var pp = a + up - c, pa = Math.abs(pp - a), pb = Math.abs(pp - up), pc = Math.abs(pp - c); pv = pa <= pb && pa <= pc ? a : pb <= pc ? up : c; v += pv; }
+        cur[x] = v & 255;
+      }
+      prev = cur;
+    }
+    return out;
+  }
+  function ahx(b) { var o = [], h = -1; for (var i = 0; i < b.length; i++) { var c = b[i], v; if (c === 62) break; if (c >= 48 && c <= 57) v = c - 48; else if (c >= 65 && c <= 70) v = c - 55; else if (c >= 97 && c <= 102) v = c - 87; else continue; if (h < 0) h = v; else { o.push(h * 16 + v); h = -1; } } if (h >= 0) o.push(h * 16); return new Uint8Array(o); }
+  function a85(b) { var o = [], t = [], i = 0; if (b[0] === 60 && b[1] === 126) i = 2; for (; i < b.length; i++) { var c = b[i]; if (c === 126) break; if (c === 122 && !t.length) { o.push(0, 0, 0, 0); continue; } if (c < 33 || c > 117) continue; t.push(c - 33); if (t.length === 5) { var v = (((t[0] * 85 + t[1]) * 85 + t[2]) * 85 + t[3]) * 85 + t[4]; o.push((v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255); t = []; } } if (t.length > 1) { var n = t.length; while (t.length < 5) t.push(84); var w = (((t[0] * 85 + t[1]) * 85 + t[2]) * 85 + t[3]) * 85 + t[4]; var q = [(w >>> 24) & 255, (w >>> 16) & 255, (w >>> 8) & 255, w & 255]; for (var k = 0; k < n - 1; k++) o.push(q[k]); } return new Uint8Array(o); }
+  function rle(b) { var o = []; for (var i = 0; i < b.length;) { var n = b[i++]; if (n === 128) break; if (n < 128) { for (var k = 0; k <= n && i < b.length; k++) o.push(b[i++]); } else { var v = b[i++]; for (var j = 0; j < 257 - n; j++) o.push(v); } } return new Uint8Array(o); }
+  function lzw(b, early) {
+    var o = [], dict = [], w = 9, bitpos = 0, prev = null;
+    function reset() { dict = []; for (var i = 0; i < 256; i++) dict[i] = [i]; dict[256] = null; dict[257] = null; w = 9; }
+    reset();
+    for (;;) {
+      if (bitpos + w > b.length * 8) break;
+      var code = 0; for (var k = 0; k < w; k++) { code = (code << 1) | ((b[(bitpos + k) >> 3] >> (7 - ((bitpos + k) & 7))) & 1); } bitpos += w;
+      if (code === 256) { reset(); prev = null; continue; } if (code === 257) break;
+      var ent = dict[code] ? dict[code] : (code === dict.length && prev ? prev.concat(prev[0]) : null); if (!ent) break;
+      for (var e = 0; e < ent.length; e++) o.push(ent[e]);
+      if (prev) dict.push(prev.concat(ent[0]));
+      prev = ent;
+      var lim = dict.length + (early === 0 ? 0 : 1); if (lim >= 4096) w = 12; else if (lim >= 2048) w = 12; else if (lim >= 1024) w = 11; else if (lim >= 512) w = 10;
+    }
+    return new Uint8Array(o);
+  }
+
+  // ---------- parser ----------
+  function isWs(c) { return c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0; }
+  function isDel(c) { return c === 40 || c === 41 || c === 60 || c === 62 || c === 91 || c === 93 || c === 123 || c === 125 || c === 47 || c === 37; }
+  function P(b, p) { this.b = b; this.p = p || 0; }
+  P.prototype.ws = function () { var b = this.b; for (;;) { while (this.p < b.length && isWs(b[this.p])) this.p++; if (b[this.p] === 37) { while (this.p < b.length && b[this.p] !== 10 && b[this.p] !== 13) this.p++; } else return; } };
+  P.prototype.word = function () { var b = this.b, s = this.p; while (this.p < b.length && !isWs(b[this.p]) && !isDel(b[this.p])) this.p++; return latin1(b.subarray(s, this.p)); };
+  P.prototype.intAt = function () { var b = this.b, s = this.p, v = 0; if (!(b[s] >= 48 && b[s] <= 57)) return -1; while (this.p < b.length && b[this.p] >= 48 && b[this.p] <= 57) v = v * 10 + b[this.p++] - 48; if (this.p < b.length && !isWs(b[this.p]) && !isDel(b[this.p])) { this.p = s; return -1; } return v; };
+  P.prototype.val = function (depth) {
+    depth = depth || 0; if (depth > 200) throw new Error('deep');
+    this.ws(); var b = this.b, c = b[this.p];
+    if (this.p >= b.length) return undefined;
+    if (c === 47) { this.p++; var s = this.p; while (this.p < b.length && !isWs(b[this.p]) && !isDel(b[this.p])) this.p++; var raw = latin1(b.subarray(s, this.p)); return new Name(raw.indexOf('#') < 0 ? raw : raw.replace(/#([0-9a-fA-F]{2})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })); }
+    if (c === 40) { this.p++; var o = [], lvl = 1; while (this.p < b.length) { var ch = b[this.p++]; if (ch === 92) { var e = b[this.p++]; if (e === 110) o.push(10); else if (e === 114) o.push(13); else if (e === 116) o.push(9); else if (e === 98) o.push(8); else if (e === 102) o.push(12); else if (e === 13) { if (b[this.p] === 10) this.p++; } else if (e === 10) { } else if (e >= 48 && e <= 55) { var v = e - 48; for (var k = 0; k < 2 && b[this.p] >= 48 && b[this.p] <= 55; k++) v = v * 8 + b[this.p++] - 48; o.push(v & 255); } else o.push(e); } else if (ch === 40) { lvl++; o.push(ch); } else if (ch === 41) { if (--lvl === 0) break; o.push(ch); } else o.push(ch); } return new Str(new Uint8Array(o)); }
+    if (c === 60) {
+      if (b[this.p + 1] === 60) {
+        this.p += 2; var d = new D();
+        for (;;) { this.ws(); if (this.p >= b.length) break; if (b[this.p] === 62 && b[this.p + 1] === 62) { this.p += 2; break; } var k2 = this.val(depth + 1); if (!(k2 instanceof Name)) { if (k2 === undefined) break; continue; } var v2 = this.val(depth + 1); if (v2 instanceof Kw && (v2.v === 'endobj' || v2.v === 'stream')) { this.p -= v2.v.length; break; } d.set(k2.v, v2); }
+        return d;
+      }
+      this.p++; var s2 = this.p; while (this.p < b.length && b[this.p] !== 62) this.p++; var hx = ahx(b.subarray(s2, this.p)); this.p++; return new Str(hx);
+    }
+    if (c === 91) { this.p++; var a = []; for (;;) { this.ws(); if (this.p >= b.length) break; if (b[this.p] === 93) { this.p++; break; } var x = this.val(depth + 1); if (x instanceof Kw && (x.v === 'endobj' || x.v === 'R')) { if (x.v === 'endobj') { this.p -= 6; break; } continue; } a.push(x); } return a; }
+    if (c === 93 || c === 62 || c === 41 || c === 123 || c === 125) { this.p++; return this.val(depth); }
+    if ((c >= 48 && c <= 57) || c === 43 || c === 45 || c === 46) {
+      var st = this.p, n1 = this.intAt();
+      if (n1 >= 0) { var save = this.p; this.ws(); var n2 = this.intAt(); if (n2 >= 0) { this.ws(); if (b[this.p] === 82 && (this.p + 1 >= b.length || isWs(b[this.p + 1]) || isDel(b[this.p + 1]))) { this.p++; return new Ref(n1, n2); } } this.p = save; return n1; }
+      this.p = st; var w = this.word(); var f = parseFloat(w.replace(/--/g, '-')); return isNaN(f) ? 0 : f;
+    }
+    var wd = this.word(); if (!wd) { this.p++; return this.val(depth); }
+    if (wd === 'true') return true; if (wd === 'false') return false; if (wd === 'null') return null;
+    return new Kw(wd);
+  };
+  function find(b, s, from, back) { var t = bytes(s); if (back) { for (var i = Math.min(from, b.length - t.length); i >= 0; i--) { var ok = true; for (var j = 0; j < t.length; j++) if (b[i + j] !== t[j]) { ok = false; break; } if (ok) return i; } return -1; } for (var i2 = from; i2 <= b.length - t.length; i2++) { if (b[i2] !== t[0]) continue; var ok2 = true; for (var j2 = 1; j2 < t.length; j2++) if (b[i2 + j2] !== t[j2]) { ok2 = false; break; } if (ok2) return i2; } return -1; }
+
+  // ---------- document ----------
+  var nextId = 1;
+  function Doc(buf) {
+    this.id = nextId++; this.b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    this.xref = []; this.cache = new Map(); this.objstm = new Map(); this.trailer = new D(); this.scanned = null;
+    var b = this.b, head = find(b, '%PDF-', 0); if (head < 0 || head > 1024) throw new Error('notpdf');
+    this.shift = head;
+    var ok = false;
+    try { var sx = find(b, 'startxref', b.length - 1, true); if (sx >= 0) { var p = new P(b, sx + 9); p.ws(); var off = p.intAt(); if (off >= 0) { this.readXref(off, new Set()); ok = !!this.trailer.get('Root'); } } } catch (e) { ok = false; }
+    if (!ok) this.rebuild();
+    if (this.trailer.get('Encrypt')) throw new Error('locked');
+    this.pages = []; this.walk(this.get(this.get(this.trailer.get('Root')) && this.get(this.trailer.get('Root')).get('Pages')), {}, new Set(), 0);
+    if (!this.pages.length && ok) { this.rebuild(); this.pages = []; var root = this.get(this.trailer.get('Root')); this.walk(root && this.get(root.get('Pages')), {}, new Set(), 0); }
+    if (!this.pages.length) throw new Error('nopages');
+  }
+  Doc.prototype.readXref = function (off, seen) {
+    if (seen.has(off) || seen.size > 64) return; seen.add(off);
+    var b = this.b, p = new P(b, off); p.ws();
+    if (b[p.p] === 120 && latin1(b.subarray(p.p, p.p + 4)) === 'xref') {
+      p.p += 4;
+      for (;;) {
+        p.ws(); var st = p.intAt(); if (st < 0) break; p.ws(); var cnt = p.intAt(); if (cnt < 0) break;
+        for (var i = 0; i < cnt; i++) { p.ws(); var o = p.intAt(); p.ws(); var g = p.intAt(); p.ws(); var t = p.word(); if (o < 0) break; if (this.xref[st + i] === undefined) this.xref[st + i] = t === 'n' ? { t: 1, o: o, g: g } : { t: 0 }; }
+      }
+      p.ws(); var kw = p.word(); if (kw !== 'trailer') throw new Error('trailer');
+      var tr = p.val(); this.mergeTrailer(tr);
+      if (typeof tr.get('XRefStm') === 'number') try { this.readXref(tr.get('XRefStm'), seen); } catch (e) { }
+      if (typeof tr.get('Prev') === 'number') this.readXref(tr.get('Prev'), seen);
+      return;
+    }
+    var n = p.intAt(); p.ws(); p.intAt(); p.ws(); if (p.word() !== 'obj') throw new Error('xref');
+    var d = p.val(); if (!(d instanceof D)) throw new Error('xref');
+    var s = this.streamAfter(p, d); var data = this.decode(s);
+    var W = d.get('W'), idx = d.get('Index') || [0, d.get('Size')], es = W[0] + W[1] + W[2], q = 0;
+    for (var k = 0; k + 1 < idx.length; k += 2) for (var j = 0; j < idx[k + 1]; j++) {
+      if (q + es > data.length) break;
+      var f = [0, 0, 0]; for (var w = 0; w < 3; w++) { var v = 0; for (var z = 0; z < W[w]; z++) v = v * 256 + data[q++]; f[w] = v; }
+      if (W[0] === 0) f[0] = 1;
+      var num = idx[k] + j; if (this.xref[num] !== undefined) continue;
+      this.xref[num] = f[0] === 1 ? { t: 1, o: f[1], g: f[2] } : f[0] === 2 ? { t: 2, s: f[1], i: f[2] } : { t: 0 };
+    }
+    this.mergeTrailer(d);
+    if (typeof d.get('Prev') === 'number') this.readXref(d.get('Prev'), seen);
+    void n;
+  };
+  Doc.prototype.mergeTrailer = function (d) { var t = this.trailer; d.m.forEach(function (v, k) { if (!t.has(k)) t.set(k, v); }); };
+  Doc.prototype.rebuild = function () {
+    var b = this.b, re = /(\d+)\s+(\d+)\s+obj\b/g, s = latin1(b), m, tab = [];
+    while ((m = re.exec(s))) tab[+m[1]] = { t: 1, o: m.index, g: +m[2] };
+    this.scanned = tab; this.xref = tab.slice(); this.cache = new Map();
+    var t = new D(), tp = -1;
+    while ((tp = s.indexOf('trailer', tp + 1)) >= 0) { try { var d = new P(b, tp + 7).val(); if (d instanceof D) d.m.forEach(function (v, k) { t.set(k, v); }); } catch (e) { } }
+    this.trailer = t;
+    // objects inside object streams
+    for (var n = 0; n < tab.length; n++) if (tab[n]) { try { var o = this.getObj(n); if (o instanceof Stream && nm(o.dict.get('Type')) === 'ObjStm') { var hdr = this.objStm(n); for (var i = 0; i < hdr.nums.length; i++) if (!this.xref[hdr.nums[i]]) this.xref[hdr.nums[i]] = { t: 2, s: n, i: i }; } else if (o instanceof Stream && nm(o.dict.get('Type')) === 'XRef' && !t.get('Root')) { o.dict.m.forEach(function (v, k) { if (!t.has(k)) t.set(k, v); }); } } catch (e) { } }
+    if (!t.get('Root')) for (var n2 = 0; n2 < this.xref.length; n2++) if (this.xref[n2]) { try { var c = this.getObj(n2); if (c instanceof D && nm(c.get('Type')) === 'Catalog') { t.set('Root', new Ref(n2, 0)); break; } } catch (e) { } }
+  };
+  Doc.prototype.streamAfter = function (p, d) {
+    var b = this.b; p.ws(); if (latin1(b.subarray(p.p, p.p + 6)) !== 'stream') return null;
+    p.p += 6; if (b[p.p] === 13) p.p++; if (b[p.p] === 10) p.p++;
+    var start = p.p, len = this.get(d.get('Length')), end = -1;
+    if (typeof len === 'number' && len >= 0 && start + len <= b.length) { var q = new P(b, start + len); q.ws(); if (latin1(b.subarray(q.p, q.p + 9)) === 'endstream') end = start + len; }
+    if (end < 0) { var e = find(b, 'endstream', start); end = e < 0 ? b.length : e; if (b[end - 1] === 10) end--; if (b[end - 1] === 13) end--; }
+    return new Stream(d, b.subarray(start, end));
+  };
+  Doc.prototype.parseAt = function (off, n) {
+    var p = new P(this.b, off); p.ws(); var num = p.intAt(); p.ws(); p.intAt(); p.ws(); var w = p.word();
+    if (w !== 'obj' || (n !== undefined && num !== n)) return undefined;
+    var v = p.val(); if (v instanceof D) { var s = this.streamAfter(p, v); if (s) return s; }
+    return v;
+  };
+  Doc.prototype.objStm = function (n) {
+    if (this.objstm.has(n)) return this.objstm.get(n);
+    var s = this.getObj(n), data = this.decode(s), first = s.dict.get('First'), cnt = s.dict.get('N'), p = new P(data, 0), nums = [], offs = [];
+    for (var i = 0; i < cnt; i++) { p.ws(); nums.push(p.intAt()); p.ws(); offs.push(p.intAt()); }
+    var r = { data: data, first: first, nums: nums, offs: offs }; this.objstm.set(n, r); return r;
+  };
+  Doc.prototype.getObj = function (n) {
+    if (this.cache.has(n)) return this.cache.get(n);
+    this.cache.set(n, null);
+    var e = this.xref[n], v;
+    try {
+      if (e && e.t === 1) { v = this.parseAt(e.o, n); if (v === undefined) v = this.parseAt(e.o + this.shift, n); if (v === undefined) { if (!this.scanned) this.scanTable(); var s = this.scanned[n]; if (s) v = this.parseAt(s.o, n); } }
+      else if (e && e.t === 2) { var h = this.objStm(e.s), k = e.i; if (h.nums[k] !== n) k = h.nums.indexOf(n); if (k >= 0) v = new P(h.data, h.first + h.offs[k]).val(); }
+    } catch (err) { v = null; }
+    if (v === undefined) v = null;
+    this.cache.set(n, v); return v;
+  };
+  Doc.prototype.scanTable = function () { var re = /(\d+)\s+(\d+)\s+obj\b/g, s = latin1(this.b), m, tab = []; while ((m = re.exec(s))) tab[+m[1]] = { t: 1, o: m.index, g: +m[2] }; this.scanned = tab; };
+  Doc.prototype.get = function (v) { var k = 0; while (v instanceof Ref && k++ < 32) v = this.getObj(v.n); return v; };
+  Doc.prototype.dict = function (v) { v = this.get(v); return v instanceof Stream ? v.dict : v instanceof D ? v : null; };
+  Doc.prototype.decode = function (s) {
+    if (!(s instanceof Stream)) return new Uint8Array(0);
+    var f = this.get(s.dict.get('Filter')), dp = this.get(s.dict.get('DecodeParms')), data = s.raw;
+    var fs = Array.isArray(f) ? f.map(this.get, this) : f ? [f] : [], ps = Array.isArray(dp) ? dp.map(this.get, this) : [dp];
+    for (var i = 0; i < fs.length; i++) {
+      var n = nm(fs[i]), pr = ps[i] instanceof D ? ps[i] : null;
+      if (n === 'FlateDecode' || n === 'Fl') data = predict(inflate(data), pr);
+      else if (n === 'ASCIIHexDecode' || n === 'AHx') data = ahx(data);
+      else if (n === 'ASCII85Decode' || n === 'A85') data = a85(data);
+      else if (n === 'RunLengthDecode' || n === 'RL') data = rle(data);
+      else if (n === 'LZWDecode' || n === 'LZW') data = predict(lzw(data, pr ? pr.get('EarlyChange') : 1), pr);
+      else return null; // image codec: leave to the caller
+    }
+    return data;
+  };
+  var INH = ['Resources', 'MediaBox', 'CropBox', 'Rotate'];
+  Doc.prototype.walk = function (node, inh, seen, depth) {
+    if (!(node instanceof D) || depth > 64) return;
+    var here = {}; for (var i = 0; i < INH.length; i++) here[INH[i]] = node.has(INH[i]) ? node.get(INH[i]) : inh[INH[i]];
+    var kids = this.get(node.get('Kids'));
+    if (Array.isArray(kids) && nm(node.get('Type')) !== 'Page') {
+      for (var k = 0; k < kids.length; k++) { var r = kids[k]; if (r instanceof Ref) { if (seen.has(r.n)) continue; seen.add(r.n); } var kid = this.get(r); if (kid instanceof D) this.walk(kid, here, seen, depth + 1), kid.__ref = r instanceof Ref ? r.n : null; }
+      return;
+    }
+    this.pages.push({ dict: node, inh: here, num: node.__ref });
+  };
+  Doc.prototype.walk = (function (orig) { return function (node, inh, seen, depth) { return orig.call(this, node, inh, seen, depth); }; })(Doc.prototype.walk);
+  function num(v, d) { return typeof v === 'number' && isFinite(v) ? v : d; }
+  Doc.prototype.box = function (i) {
+    var pg = this.pages[i], mb = this.get(pg.inh.MediaBox), cb = this.get(pg.inh.CropBox);
+    function nb(a) { if (!Array.isArray(a) || a.length < 4) return null; var v = a.map(function (x) { return num(this.get(x), 0); }, this); return [Math.min(v[0], v[2]), Math.min(v[1], v[3]), Math.max(v[0], v[2]), Math.max(v[1], v[3])]; }
+    var m = nb.call(this, mb) || [0, 0, 612, 792], c = nb.call(this, cb);
+    if (c) { c = [Math.max(c[0], m[0]), Math.max(c[1], m[1]), Math.min(c[2], m[2]), Math.min(c[3], m[3])]; if (c[2] - c[0] < 1 || c[3] - c[1] < 1) c = null; }
+    return c || m;
+  };
+  Doc.prototype.rotation = function (i) { var r = num(this.get(this.pages[i].inh.Rotate), 0); return (((Math.round(r / 90) * 90) % 360) + 360) % 360; };
+  Doc.prototype.size = function (i) { var b = this.box(i), r = this.rotation(i), w = b[2] - b[0], h = b[3] - b[1]; return r % 180 ? [h, w] : [w, h]; };
+
+  // ---------- writer ----------
+  function fmt(n) { if (Number.isInteger(n)) return String(n); var s = n.toFixed(4).replace(/\.?0+$/, ''); return s === '-0' ? '0' : s; }
+  function nameOut(v) { var o = '/'; for (var i = 0; i < v.length; i++) { var c = v.charCodeAt(i) & 255; o += (c < 33 || c > 126 || '#()<>[]{}/%'.indexOf(v[i]) >= 0) ? '#' + (c < 16 ? '0' : '') + c.toString(16) : v[i]; } return o; }
+  function hex(b) { var s = '<'; for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16); return s + '>'; }
+  function ser(v) {
+    if (v === null || v === undefined) return 'null';
+    if (v === true) return 'true'; if (v === false) return 'false';
+    if (typeof v === 'number') return fmt(v);
+    if (v instanceof Ref) return v.n + ' 0 R';
+    if (v instanceof Name) return nameOut(v.v);
+    if (v instanceof Str) return hex(v.b);
+    if (Array.isArray(v)) return '[' + v.map(ser).join(' ') + ']';
+    if (v instanceof D) { var o = '<<'; v.m.forEach(function (x, k) { o += nameOut(k) + ' ' + ser(x) + ' '; }); return o + '>>'; }
+    if (v instanceof Kw) return 'null';
+    return 'null';
+  }
+  function Writer() { this.objs = []; this.map = new Map(); this.pageMap = new Map(); }
+  Writer.prototype.alloc = function () { this.objs.push(null); return this.objs.length; };
+  Writer.prototype.add = function (v) { var n = this.alloc(); this.objs[n - 1] = v; return new Ref(n, 0); };
+  Writer.prototype.copy = function (doc, v, depth) {
+    depth = depth || 0; if (depth > 300) return null;
+    if (v instanceof Ref) {
+      var key = doc.id + ':' + v.n;
+      if (this.pageMap.has(key)) return new Ref(this.pageMap.get(key), 0);
+      if (this.map.has(key)) return new Ref(this.map.get(key), 0);
+      var t = doc.getObj(v.n), td = t instanceof Stream ? t.dict : t;
+      if (td instanceof D) { var ty = nm(td.get('Type')); if (ty === 'Page' || ty === 'Pages' || ty === 'Catalog') return null; }
+      if (t === null) return null;
+      var n = this.alloc(); this.map.set(key, n); this.objs[n - 1] = this.copy(doc, t, depth + 1); return new Ref(n, 0);
+    }
+    if (Array.isArray(v)) { var self = this; return v.map(function (x) { return self.copy(doc, x, depth + 1); }); }
+    if (v instanceof D) { var d = new D(), me = this; v.m.forEach(function (x, k) { if (k !== 'Parent' || true) d.set(k, me.copy(doc, x, depth + 1)); }); return d; }
+    if (v instanceof Stream) { var sd = this.copy(doc, v.dict, depth + 1); sd.m.delete('Length'); return new Stream(sd, v.raw); }
+    if (v instanceof Kw) return null;
+    return v;
+  };
+  // display rect (fractions of the shown page, top-left origin) -> image matrix in page space
+  function stampMatrix(box, R, rect) {
+    var W = box[2] - box[0], H = box[3] - box[1], DW = R % 180 ? H : W, DH = R % 180 ? W : H;
+    function toPage(px, py) { if (R === 0) return [box[0] + px, box[3] - py]; if (R === 90) return [box[0] + py, box[1] + px]; if (R === 180) return [box[2] - px, box[1] + py]; return [box[2] - py, box[3] - px]; }
+    var x = rect.u * DW, y = rect.v * DH, w = rect.w * DW, h = rect.h * DH;
+    var p00 = toPage(x, y + h), p10 = toPage(x + w, y + h), p01 = toPage(x, y);
+    return [p10[0] - p00[0], p10[1] - p00[1], p01[0] - p00[0], p01[1] - p00[1], p00[0], p00[1]];
+  }
+  /* items: [{doc, page, rotate, stamps:[{img:{w,h,rgb,alpha,flate}, rect:{u,v,w,h}}]}] ; img data are Uint8Array (deflated when flate true) */
+  function build(items, info) {
+    var W = new Writer(), pagesRef = W.alloc(), kids = [], imgRefs = new Map();
+    items.forEach(function (it) { var pg = it.doc.pages[it.page], n = W.alloc(); it._n = n; if (pg.num != null) { var key = it.doc.id + ':' + pg.num; if (!W.pageMap.has(key)) W.pageMap.set(key, n); } });
+    items.forEach(function (it) {
+      var doc = it.doc, pg = doc.pages[it.page], src = pg.dict, d = new D();
+      src.m.forEach(function (v, k) { if (k === 'Parent' || k === 'B' || k === 'Thumb' || k === 'StructParents' || k === 'PieceInfo') return; d.set(k, W.copy(doc, v)); });
+      d.set('Type', new Name('Page')); d.set('Parent', new Ref(pagesRef, 0));
+      ['Resources', 'MediaBox', 'CropBox'].forEach(function (k) { if (!src.has(k) && pg.inh[k] !== undefined) d.set(k, W.copy(doc, pg.inh[k])); });
+      if (!d.get('MediaBox')) d.set('MediaBox', [0, 0, 612, 792]);
+      if (!d.get('Resources')) d.set('Resources', new D());
+      var R = (doc.rotation(it.page) + (it.rotate || 0)) % 360; R = (R + 360) % 360;
+      if (R) d.set('Rotate', R); else d.m.delete('Rotate');
+      if (it.stamps && it.stamps.length) {
+        var res = doc.get(pg.inh.Resources), nr = new D();
+        if (res instanceof D) res.m.forEach(function (v, k) { nr.set(k, W.copy(doc, v)); });
+        var xo = nr.get('XObject'), nx = new D();
+        if (xo instanceof Ref) { var xs = doc.get(src.has('Resources') ? null : null); void xs; }
+        var xsrc = res instanceof D ? doc.get(res.get('XObject')) : null;
+        if (xsrc instanceof D) xsrc.m.forEach(function (v, k) { nx.set(k, W.copy(doc, v)); });
+        var ops = 'Q\n', box = doc.box(it.page);
+        it.stamps.forEach(function (s, i) {
+          var ref = imgRefs.get(s.img);
+          if (!ref) {
+            var md = new D().set('Type', new Name('XObject')).set('Subtype', new Name('Image')).set('Width', s.img.w).set('Height', s.img.h).set('ColorSpace', new Name('DeviceGray')).set('BitsPerComponent', 8);
+            if (s.img.flate) md.set('Filter', new Name('FlateDecode'));
+            var mask = W.add(new Stream(md, s.img.alpha));
+            var id = new D().set('Type', new Name('XObject')).set('Subtype', new Name('Image')).set('Width', s.img.w).set('Height', s.img.h).set('ColorSpace', new Name('DeviceRGB')).set('BitsPerComponent', 8).set('SMask', mask);
+            if (s.img.flate) id.set('Filter', new Name('FlateDecode'));
+            ref = W.add(new Stream(id, s.img.rgb)); imgRefs.set(s.img, ref);
+          }
+          var key = 'KzS' + i; nx.set(key, ref);
+          ops += 'q ' + stampMatrix(box, R, s.rect).map(fmt).join(' ') + ' cm /' + key + ' Do Q\n';
+        });
+        nr.set('XObject', nx); d.set('Resources', nr);
+        var cont = doc.get(src.get('Contents')) === null ? [] : src.get('Contents'), list = [];
+        var cv = cont instanceof Ref ? doc.get(cont) : cont;
+        if (Array.isArray(cv)) list = cv.map(function (x) { return W.copy(doc, x); }); else if (cont instanceof Ref) list = [W.copy(doc, cont)]; else if (cv instanceof Stream) list = [W.add(W.copy(doc, cv))];
+        d.set('Contents', [W.add(new Stream(new D(), bytes('q\n')))].concat(list.filter(Boolean), [W.add(new Stream(new D(), bytes(ops)))]));
+      }
+      W.objs[it._n - 1] = d; kids.push(new Ref(it._n, 0));
+    });
+    W.objs[pagesRef - 1] = new D().set('Type', new Name('Pages')).set('Kids', kids).set('Count', kids.length);
+    var cat = W.add(new D().set('Type', new Name('Catalog')).set('Pages', new Ref(pagesRef, 0)));
+    var inf = W.add(new D().set('Producer', new Str(bytes(info || 'Kaagaz by Claude'))));
+    // serialise
+    var parts = [], len = 0, offs = [];
+    function push(x) { var b = typeof x === 'string' ? bytes(x) : x; parts.push(b); len += b.length; }
+    push('%PDF-1.7\n%\xe2\xe3\xcf\xd3\n');
+    for (var i = 0; i < W.objs.length; i++) {
+      offs.push(len); var v = W.objs[i];
+      if (v instanceof Stream) { var sd = v.dict instanceof D ? v.dict : new D(); sd.set('Length', v.raw.length); push((i + 1) + ' 0 obj\n' + ser(sd) + '\nstream\n'); push(v.raw); push('\nendstream\nendobj\n'); }
+      else push((i + 1) + ' 0 obj\n' + ser(v) + '\nendobj\n');
+    }
+    var xo2 = len, x = 'xref\n0 ' + (W.objs.length + 1) + '\n0000000000 65535 f \n';
+    for (var j = 0; j < offs.length; j++) x += String(offs[j]).padStart(10, '0') + ' 00000 n \n';
+    push(x + 'trailer\n<</Size ' + (W.objs.length + 1) + ' /Root ' + cat.n + ' 0 R /Info ' + inf.n + ' 0 R>>\nstartxref\n' + xo2 + '\n%%EOF\n');
+    var out = new Uint8Array(len), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; });
+    return out;
+  }
+
+  // ---------- page sketch (layout preview) ----------
+  var WIN = null;
+  function winAnsi() { if (WIN) return WIN; WIN = []; for (var i = 0; i < 256; i++) WIN[i] = String.fromCharCode(i); var hi = { 128: '€', 130: '‚', 131: 'ƒ', 132: '„', 133: '…', 134: '†', 135: '‡', 136: 'ˆ', 137: '‰', 138: 'Š', 139: '‹', 140: 'Œ', 142: 'Ž', 145: '‘', 146: '’', 147: '“', 148: '”', 149: '•', 150: '–', 151: '—', 152: '˜', 153: '™', 154: 'š', 155: '›', 156: 'œ', 158: 'ž', 159: 'Ÿ' }; for (var k in hi) WIN[k] = hi[k]; return WIN; }
+  var GN = { space: ' ', exclam: '!', quotedbl: '"', numbersign: '#', dollar: '$', percent: '%', ampersand: '&', quotesingle: "'", quoteright: '’', quoteleft: '‘', parenleft: '(', parenright: ')', asterisk: '*', plus: '+', comma: ',', hyphen: '-', minus: '-', period: '.', slash: '/', zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', colon: ':', semicolon: ';', less: '<', equal: '=', greater: '>', question: '?', at: '@', bracketleft: '[', backslash: '\\', bracketright: ']', underscore: '_', braceleft: '{', bar: '|', braceright: '}', bullet: '•', endash: '–', emdash: '—', quotedblleft: '“', quotedblright: '”', fi: 'fi', fl: 'fl', rupee: '₹' };
+  function Font(doc, fd) {
+    this.two = false; this.map = null; this.enc = winAnsi().slice(); this.w = {}; this.dw = 500; this.first = 0; this.scale = 1;
+    if (!(fd instanceof D)) return;
+    var st = nm(fd.get('Subtype'));
+    if (st === 'Type0') {
+      this.two = true; this.dw = 1000;
+      var df = doc.get(fd.get('DescendantFonts')), c = Array.isArray(df) ? doc.dict(df[0]) : null;
+      if (c) { this.dw = num(doc.get(c.get('DW')), 1000); var W = doc.get(c.get('W')); if (Array.isArray(W)) for (var i = 0; i < W.length;) { var a = doc.get(W[i]), b = doc.get(W[i + 1]); if (Array.isArray(b)) { for (var k = 0; k < b.length; k++) this.w[a + k] = num(doc.get(b[k]), this.dw); i += 2; } else { var v = num(doc.get(W[i + 2]), this.dw); for (var z = a; z <= b && z - a < 65536; z++) this.w[z] = v; i += 3; } } }
+    } else {
+      var widths = doc.get(fd.get('Widths')); this.first = num(doc.get(fd.get('FirstChar')), 0);
+      var desc = doc.dict(fd.get('FontDescriptor')); this.dw = num(desc && doc.get(desc.get('MissingWidth')), 0) || (/Courier/.test(nm(fd.get('BaseFont')) || '') ? 600 : 520);
+      if (Array.isArray(widths)) for (var j = 0; j < widths.length; j++) this.w[this.first + j] = num(doc.get(widths[j]), this.dw);
+      if (st === 'Type3') { var fm = doc.get(fd.get('FontMatrix')); if (Array.isArray(fm)) this.scale = num(fm[0], 0.001) * 1000; }
+      var enc = doc.get(fd.get('Encoding'));
+      if (enc instanceof D) { var diff = doc.get(enc.get('Differences')); if (Array.isArray(diff)) { var code = 0; for (var q = 0; q < diff.length; q++) { var e = doc.get(diff[q]); if (typeof e === 'number') code = e; else if (e instanceof Name) { var g = e.v; this.enc[code++] = GN[g] || (g.length === 1 ? g : /^uni[0-9A-F]{4}$/.test(g) ? String.fromCharCode(parseInt(g.slice(3), 16)) : '•'); } } } }
+    }
+    var tu = doc.get(fd.get('ToUnicode'));
+    if (tu instanceof Stream) { try { this.map = cmap(latin1(doc.decode(tu) || new Uint8Array(0))); } catch (e) { } }
+  }
+  function cmap(s) {
+    var m = {}, r, hx = function (h) { return parseInt(h, 16); }, u = function (h) { var o = ''; for (var i = 0; i + 4 <= h.length; i += 4) o += String.fromCharCode(hx(h.substr(i, 4))); if (h.length === 2) o = String.fromCharCode(hx(h)); return o; };
+    var bc = /beginbfchar([\s\S]*?)endbfchar/g, br = /beginbfrange([\s\S]*?)endbfrange/g;
+    while ((r = bc.exec(s))) { var re = /<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]*)>/g, x; while ((x = re.exec(r[1]))) m[hx(x[1])] = u(x[2]); }
+    while ((r = br.exec(s))) { var re2 = /<([0-9a-fA-F]+)>\s*<([0-9a-fA-F]+)>\s*(<([0-9a-fA-F]+)>|\[([^\]]*)\])/g, y; while ((y = re2.exec(r[1]))) { var a = hx(y[1]), b = hx(y[2]); if (b - a > 65535) continue; if (y[4] !== undefined) { var base = y[4], bl = base.length; for (var c = a; c <= b; c++) { var last = hx(base.substr(bl - 4 < 0 ? 0 : bl - 4)) + (c - a); m[c] = u(base.substr(0, Math.max(0, bl - 4))) + String.fromCharCode(last); } } else { var arr = y[5].match(/<([0-9a-fA-F]+)>/g) || []; for (var k = 0; k < arr.length && a + k <= b; k++) m[a + k] = u(arr[k].slice(1, -1)); } } }
+    return m;
+  }
+  Font.prototype.run = function (b) { var out = [], i; if (this.two) { for (i = 0; i + 1 < b.length; i += 2) { var c = (b[i] << 8) | b[i + 1]; out.push([c, this.map && this.map[c] !== undefined ? this.map[c] : '•', (this.w[c] !== undefined ? this.w[c] : this.dw)]); } } else for (i = 0; i < b.length; i++) { var d = b[i]; out.push([d, this.map && this.map[d] !== undefined ? this.map[d] : this.enc[d], (this.w[d] !== undefined ? this.w[d] : this.dw) * this.scale]); } return out; };
+  function mul(a, b) { return [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]]; }
+  function base(box, R, s) { var x0 = box[0], y0 = box[1], x1 = box[2], y1 = box[3], m = R === 90 ? [0, 1, 1, 0, -y0, -x0] : R === 180 ? [-1, 0, 0, 1, x1, -y0] : R === 270 ? [0, -1, -1, 0, y1, x1] : [1, 0, 0, -1, -x0, y1]; return m.map(function (v) { return v * s; }); }
+  function col(a) { a = a.map(function (v) { return Math.max(0, Math.min(1, num(v, 0))); }); if (a.length >= 4) { var k = a[3]; return 'rgb(' + [a[0], a[1], a[2]].map(function (c) { return Math.round(255 * (1 - c) * (1 - k)); }) + ')'; } if (a.length === 3) return 'rgb(' + a.map(function (c) { return Math.round(c * 255); }) + ')'; if (a.length === 1) { var g = Math.round(a[0] * 255); return 'rgb(' + g + ',' + g + ',' + g + ')'; } return '#000'; }
+  /* ctx: 2D canvas. opts: {scale, rotate (extra), images: Map(stream -> drawable), need: [] (collects jpeg streams), maxOps} */
+  function sketch(doc, pi, ctx, opts) {
+    var pg = doc.pages[pi], box = doc.box(pi), R = (doc.rotation(pi) + (opts.rotate || 0)) % 360, s = opts.scale, M0 = base(box, R, s), fonts = new Map(), budget = opts.maxOps || 400000;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; var sz = doc.size(pi), dw = (R - doc.rotation(pi) + 360) % 180 ? sz[1] : sz[0], dh = (R - doc.rotation(pi) + 360) % 180 ? sz[0] : sz[1]; ctx.fillRect(0, 0, dw * s, dh * s);
+    ctx.beginPath(); ctx.rect(0, 0, dw * s, dh * s); ctx.clip();
+    function fontOf(res, name) { var fd = res && doc.dict(res.get('Font')); var f = fd && fd.get(name); var key = f instanceof Ref ? f.n : name; if (!fonts.has(key)) fonts.set(key, new Font(doc, doc.dict(f))); return fonts.get(key); }
+    function run(data, res, ctm0, depth) {
+      if (!data || depth > 8) return;
+      var p = new P(data, 0), st = [], ops = [], gs = { ctm: ctm0, fill: '#000', stroke: '#000', lw: 1 }, stack = [], path = [], ts = null, tm = null, tlm = null;
+      function T(x, y) { var m = mul(gs.ctm, M0); return [x * m[0] + y * m[2] + m[4], x * m[1] + y * m[3] + m[5]]; }
+      function paint(fill, stroke) { if (!path.length) return; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.beginPath(); path.forEach(function (c) { if (c[0] === 'm') ctx.moveTo(c[1], c[2]); else if (c[0] === 'l') ctx.lineTo(c[1], c[2]); else if (c[0] === 'c') ctx.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]); else ctx.closePath(); }); var m = mul(gs.ctm, M0), sc = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); if (fill) { ctx.fillStyle = gs.fill; ctx.fill(fill === 2 ? 'evenodd' : 'nonzero'); } if (stroke) { ctx.strokeStyle = gs.stroke; ctx.lineWidth = Math.max(0.4, gs.lw * sc); ctx.stroke(); } ctx.restore(); path = []; }
+      var cur = [0, 0];
+      for (;;) {
+        if (budget-- < 0) return;
+        var v; try { v = p.val(); } catch (e) { return; }
+        if (v === undefined) break;
+        if (!(v instanceof Kw)) { st.push(v); if (st.length > 64) st.shift(); continue; }
+        var op = v.v, a = st; st = [];
+        switch (op) {
+          case 'q': stack.push({ ctm: gs.ctm, fill: gs.fill, stroke: gs.stroke, lw: gs.lw }); break;
+          case 'Q': if (stack.length) gs = stack.pop(); break;
+          case 'cm': if (a.length >= 6) gs.ctm = mul(a.slice(-6).map(function (x) { return num(x, 0); }), gs.ctm); break;
+          case 'w': gs.lw = num(a[0], 1); break;
+          case 'g': gs.fill = col(a); break; case 'G': gs.stroke = col(a); break;
+          case 'rg': gs.fill = col(a); break; case 'RG': gs.stroke = col(a); break;
+          case 'k': gs.fill = col(a); break; case 'K': gs.stroke = col(a); break;
+          case 'sc': case 'scn': if (a.length && typeof a[a.length - 1] === 'number') gs.fill = col(a.filter(function (x) { return typeof x === 'number'; })); break;
+          case 'SC': case 'SCN': if (a.length && typeof a[a.length - 1] === 'number') gs.stroke = col(a.filter(function (x) { return typeof x === 'number'; })); break;
+          case 'm': cur = [num(a[0], 0), num(a[1], 0)]; var pm = T(cur[0], cur[1]); path.push(['m', pm[0], pm[1]]); break;
+          case 'l': cur = [num(a[0], 0), num(a[1], 0)]; var pl = T(cur[0], cur[1]); path.push(['l', pl[0], pl[1]]); break;
+          case 'c': var c1 = T(num(a[0], 0), num(a[1], 0)), c2 = T(num(a[2], 0), num(a[3], 0)); cur = [num(a[4], 0), num(a[5], 0)]; var c3 = T(cur[0], cur[1]); path.push(['c', c1[0], c1[1], c2[0], c2[1], c3[0], c3[1]]); break;
+          case 'v': var v0 = T(cur[0], cur[1]), v2 = T(num(a[0], 0), num(a[1], 0)); cur = [num(a[2], 0), num(a[3], 0)]; var v3 = T(cur[0], cur[1]); path.push(['c', v0[0], v0[1], v2[0], v2[1], v3[0], v3[1]]); break;
+          case 'y': var y1 = T(num(a[0], 0), num(a[1], 0)); cur = [num(a[2], 0), num(a[3], 0)]; var y3 = T(cur[0], cur[1]); path.push(['c', y1[0], y1[1], y3[0], y3[1], y3[0], y3[1]]); break;
+          case 'h': path.push(['h']); break;
+          case 're': var x = num(a[0], 0), y = num(a[1], 0), w = num(a[2], 0), h = num(a[3], 0), r0 = T(x, y), r1 = T(x + w, y), r2 = T(x + w, y + h), r3 = T(x, y + h); path.push(['m', r0[0], r0[1]], ['l', r1[0], r1[1]], ['l', r2[0], r2[1]], ['l', r3[0], r3[1]], ['h']); break;
+          case 'S': paint(0, 1); break; case 's': path.push(['h']); paint(0, 1); break;
+          case 'f': case 'F': paint(1, 0); break; case 'f*': paint(2, 0); break;
+          case 'B': paint(1, 1); break; case 'B*': paint(2, 1); break; case 'b': path.push(['h']); paint(1, 1); break; case 'b*': path.push(['h']); paint(2, 1); break;
+          case 'n': path = []; break;
+          case 'BT': tm = [1, 0, 0, 1, 0, 0]; tlm = tm.slice(); if (!ts) ts = { c: 0, w: 0, h: 1, l: 0, f: null, s: 12, r: 0, mode: 0 }; break;
+          case 'ET': break;
+          case 'Tc': if (ts) ts.c = num(a[0], 0); break; case 'Tw': if (ts) ts.w = num(a[0], 0); break; case 'Tz': if (ts) ts.h = num(a[0], 100) / 100; break;
+          case 'TL': if (ts) ts.l = num(a[0], 0); break; case 'Ts': if (ts) ts.r = num(a[0], 0); break; case 'Tr': if (ts) ts.mode = num(a[0], 0); break;
+          case 'Tf': if (!ts) ts = { c: 0, w: 0, h: 1, l: 0, f: null, s: 12, r: 0, mode: 0 }; ts.f = a[0] instanceof Name ? fontOf(res, a[0].v) : null; ts.s = num(a[1], 12); break;
+          case 'Td': if (tlm) { tlm = mul([1, 0, 0, 1, num(a[0], 0), num(a[1], 0)], tlm); tm = tlm.slice(); } break;
+          case 'TD': if (tlm) { if (ts) ts.l = -num(a[1], 0); tlm = mul([1, 0, 0, 1, num(a[0], 0), num(a[1], 0)], tlm); tm = tlm.slice(); } break;
+          case 'Tm': if (a.length >= 6) { tlm = a.slice(-6).map(function (x) { return num(x, 0); }); tm = tlm.slice(); } break;
+          case 'T*': if (tlm && ts) { tlm = mul([1, 0, 0, 1, 0, -ts.l], tlm); tm = tlm.slice(); } break;
+          case "'": if (tlm && ts) { tlm = mul([1, 0, 0, 1, 0, -ts.l], tlm); tm = tlm.slice(); } show([a[a.length - 1]]); break;
+          case '"': if (ts) { ts.w = num(a[0], 0); ts.c = num(a[1], 0); } if (tlm && ts) { tlm = mul([1, 0, 0, 1, 0, -ts.l], tlm); tm = tlm.slice(); } show([a[a.length - 1]]); break;
+          case 'Tj': show([a[a.length - 1]]); break;
+          case 'TJ': show(Array.isArray(a[a.length - 1]) ? a[a.length - 1] : []); break;
+          case 'Do': if (a[0] instanceof Name) xobj(a[0].v); break;
+          case 'BI': // inline image: skip to EI
+            var b = data, q = p.p; while (q < b.length - 2 && !(b[q] === 73 && b[q + 1] === 68 && isWs(b[q + 2]))) q++; q += 3;
+            while (q < b.length - 2 && !(isWs(b[q - 1]) && b[q] === 69 && b[q + 1] === 73 && (q + 2 >= b.length || isWs(b[q + 2])))) q++;
+            p.p = q + 2; var i0 = T(0, 0), i1 = T(1, 1); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#d9d9d9'; ctx.fillRect(Math.min(i0[0], i1[0]), Math.min(i0[1], i1[1]), Math.abs(i1[0] - i0[0]), Math.abs(i1[1] - i0[1])); ctx.restore(); break;
+        }
+      }
+      function show(arr) {
+        if (!tm || !ts) return; var f = ts.f || new Font(doc, null);
+        arr.forEach(function (el) {
+          if (typeof el === 'number') { tm = mul([1, 0, 0, 1, -el / 1000 * ts.s * ts.h, 0], tm); return; }
+          if (!(el instanceof Str)) return;
+          var gl = f.run(el.b), txt = '', adv = 0;
+          gl.forEach(function (g) { txt += g[1]; adv += (g[2] / 1000 * ts.s + ts.c + (g[0] === 32 && !f.two ? ts.w : 0)) * ts.h; });
+          if (ts.mode !== 3 && ts.mode !== 7 && txt.trim()) {
+            var trm = mul(mul([ts.s * ts.h, 0, 0, ts.s, 0, ts.r], tm), gs.ctm), F = mul([0.01, 0, 0, -0.01, 0, 0], mul(trm, M0));
+            ctx.save(); ctx.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]); ctx.fillStyle = gs.fill; ctx.font = '100px sans-serif'; ctx.textBaseline = 'alphabetic';
+            var cw = ctx.measureText(txt).width, want = adv / (ts.s * ts.h) * 100; if (cw > 0 && want > 0) ctx.scale(want / cw, 1);
+            ctx.fillText(txt, 0, 0); ctx.restore();
+          }
+          tm = mul([1, 0, 0, 1, adv, 0], tm);
+        });
+      }
+      function xobj(name) {
+        var xd = res && doc.dict(res.get('XObject')), r = xd && xd.get(name), x = doc.get(r); if (!(x instanceof Stream)) return;
+        var sub = nm(x.dict.get('Subtype'));
+        if (sub === 'Form') { var fm = doc.get(x.dict.get('Matrix')), m = Array.isArray(fm) && fm.length >= 6 ? fm.map(function (z) { return num(doc.get(z), 0); }) : [1, 0, 0, 1, 0, 0]; var fr = doc.dict(x.dict.get('Resources')) || res; run(doc.decode(x), fr, mul(m, gs.ctm), depth + 1); return; }
+        if (sub !== 'Image') return;
+        var F = mul([1, 0, 0, -1, 0, 1], mul(gs.ctm, M0)), img = opts.images && opts.images.get(x);
+        ctx.save(); ctx.setTransform(F[0], F[1], F[2], F[3], F[4], F[5]);
+        if (img) { ctx.imageSmoothingEnabled = true; ctx.drawImage(img, 0, 0, 1, 1); }
+        else { ctx.fillStyle = '#e4e4e4'; ctx.fillRect(0, 0, 1, 1); if (opts.need && opts.need.indexOf(x) < 0) opts.need.push(x); }
+        ctx.restore();
+      }
+    }
+    var res0 = doc.dict(pg.inh.Resources), c = doc.get(pg.dict.get('Contents')), chunks = [];
+    if (Array.isArray(c)) c.forEach(function (r) { var d = doc.decode(doc.get(r)); if (d) chunks.push(d, bytes('\n')); }); else if (c instanceof Stream) { var d0 = doc.decode(c); if (d0) chunks.push(d0); }
+    var total = 0; chunks.forEach(function (x) { total += x.length; }); var all = new Uint8Array(total), o = 0; chunks.forEach(function (x) { all.set(x, o); o += x.length; });
+    try { run(all, res0, [1, 0, 0, 1, 0, 0], 0); } catch (e) { }
+    ctx.restore();
+    return R;
+  }
+  // image stream -> {kind:'jpeg', bytes} or {kind:'raw', w, h, rgba}
+  function imageData(doc, x) {
+    var d = x.dict, f = doc.get(d.get('Filter')), fl = (Array.isArray(f) ? f : [f]).map(nm), w = num(doc.get(d.get('Width')), 0), h = num(doc.get(d.get('Height')), 0);
+    if (fl[fl.length - 1] === 'DCTDecode' || fl[fl.length - 1] === 'DCT') { var pre = fl.length > 1 ? doc.decode(new Stream(new D().set('Filter', (Array.isArray(f) ? f : [f]).slice(0, -1)), x.raw)) : x.raw; return { kind: 'jpeg', bytes: pre }; }
+    if (!w || !h || w * h > 6e6) return null;
+    var raw = doc.decode(x); if (!raw) return null;
+    var bpc = num(doc.get(d.get('BitsPerComponent')), 8), cs = doc.get(d.get('ColorSpace')), n = 1, pal = null;
+    if (nm(d.get('ImageMask')) || d.get('ImageMask') === true) { bpc = 1; n = 1; }
+    var csn = nm(cs) || (Array.isArray(cs) ? nm(cs[0]) : null);
+    if (csn === 'DeviceRGB' || csn === 'CalRGB') n = 3; else if (csn === 'DeviceCMYK') n = 4; else if (csn === 'ICCBased') { var ic = doc.dict(cs[1]); n = num(ic && doc.get(ic.get('N')), 3); }
+    else if (csn === 'Indexed') { var bs = doc.get(cs[1]), bn = nm(bs) || (Array.isArray(bs) ? nm(bs[0]) : ''), look = doc.get(cs[3]); var nb = bn === 'DeviceGray' || bn === 'CalGray' ? 1 : bn === 'DeviceCMYK' ? 4 : bn === 'ICCBased' ? num((doc.dict(bs[1]) || new D()).get('N'), 3) : 3; pal = { n: nb, b: look instanceof Str ? look.b : look instanceof Stream ? doc.decode(look) : new Uint8Array(0) }; n = 1; }
+    var rgba = new Uint8ClampedArray(w * h * 4), rowb = Math.ceil(w * n * bpc / 8);
+    for (var y = 0; y < h; y++) for (var x2 = 0; x2 < w; x2++) {
+      var o = (y * w + x2) * 4, comp = [];
+      for (var k = 0; k < n; k++) { var idx = x2 * n + k, v; if (bpc === 8) v = raw[y * rowb + idx]; else { var bit = idx * bpc, by = raw[y * rowb + (bit >> 3)]; v = (by >> (8 - bpc - (bit & 7))) & ((1 << bpc) - 1); v = pal ? v : Math.round(v * 255 / ((1 << bpc) - 1)); } comp.push(v || 0); }
+      if (pal) { var pi = comp[0] * pal.n; comp = []; for (var q = 0; q < pal.n; q++) comp.push(pal.b[pi + q] || 0); }
+      var c = comp.length;
+      if (c >= 4) { var K = comp[3] / 255; rgba[o] = 255 * (1 - comp[0] / 255) * (1 - K); rgba[o + 1] = 255 * (1 - comp[1] / 255) * (1 - K); rgba[o + 2] = 255 * (1 - comp[2] / 255) * (1 - K); }
+      else if (c === 3) { rgba[o] = comp[0]; rgba[o + 1] = comp[1]; rgba[o + 2] = comp[2]; }
+      else { rgba[o] = rgba[o + 1] = rgba[o + 2] = comp[0]; }
+      rgba[o + 3] = 255;
+    }
+    return { kind: 'raw', w: w, h: h, rgba: rgba };
+  }
+  function open(buf) { return new Doc(buf); }
+  return { open: open, build: build, sketch: sketch, imageData: imageData, inflate: inflate, stampMatrix: stampMatrix, _: { P: P, D: D, Name: Name, Str: Str, Ref: Ref, Stream: Stream, latin1: latin1, bytes: bytes } };
+})();
+
+</script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var COLORS=['#1d3b8f','#c2410c','#0f766e','#7c3aed','#be185d','#4d7c0f','#a16207','#0369a1'];
+var files=[],pages=[],uid=0,sig=null,ink='#0b1f66',placing=null;
+var imgCache=new Map();
+function toast(t,bad){var m=$('msg');m.textContent=t;m.className='msg'+(bad?' bad':'');m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){m.style.display='none'},3200)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+
+// ---------- files ----------
+function addFiles(list){
+  var arr=[].slice.call(list||[]);if(!arr.length)return;
+  var added=0,chain=Promise.resolve();
+  arr.forEach(function(f){chain=chain.then(function(){return f.arrayBuffer()}).then(function(buf){
+    var doc;
+    try{doc=KZ.open(new Uint8Array(buf))}catch(e){
+      var why=e.message==='locked'?'is password-locked. Unlock it first, then add it again.':e.message==='notpdf'?"isn't a PDF.":'could not be read. It may be damaged.';
+      toast(f.name+' '+why,true);return}
+    var fi={id:++uid,name:f.name,doc:doc,color:COLORS[files.length%COLORS.length]};files.push(fi);
+    doc.pages.forEach(function(_,i){pages.push({id:++uid,file:fi,index:i,rot:0,sel:false,stamp:null})});
+    added++;
+  })});
+  chain.then(function(){
+    if(added){render();toast(added===1?'Added 1 file.':'Added '+added+' files.');if(files.length===1)$('name').value=files[0].name.replace(/\.pdf$/i,'')+'-kaagaz.pdf'}
+  });
+}
+$('pick').addEventListener('change',function(e){addFiles(e.target.files);e.target.value=''});
+var drop=$('drop');
+['dragenter','dragover'].forEach(function(t){document.addEventListener(t,function(e){if(e.dataTransfer&&[].indexOf.call(e.dataTransfer.types,'Files')>=0){e.preventDefault();drop.classList.add('over')}})});
+['dragleave','drop'].forEach(function(t){document.addEventListener(t,function(){drop.classList.remove('over')})});
+document.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}});
+
+function removeFile(fi){files=files.filter(function(f){return f!==fi});pages=pages.filter(function(p){return p.file!==fi});render()}
+
+// ---------- drawing pages ----------
+function decodeImages(doc,need){
+  return Promise.all(need.map(function(x){
+    if(imgCache.has(x))return null;
+    imgCache.set(x,null);
+    var d=null;try{d=KZ.imageData(doc,x)}catch(e){}
+    if(!d)return null;
+    if(d.kind==='jpeg')return createImageBitmap(new Blob([d.bytes],{type:'image/jpeg'})).then(function(b){imgCache.set(x,b)},function(){});
+    var c=document.createElement('canvas');c.width=d.w;c.height=d.h;c.getContext('2d').putImageData(new ImageData(d.rgba,d.w,d.h),0,0);imgCache.set(x,c);return null;
+  }));
+}
+function drawPage(p,canvas,maxW,maxH,withStamp){
+  var doc=p.file.doc,s=doc.size(p.index),sw=p.rot%180?s[1]:s[0],sh=p.rot%180?s[0]:s[1];
+  var dpr=Math.min(window.devicePixelRatio||1,2),scale=Math.min(maxW/sw,maxH/sh);
+  canvas.width=Math.max(1,Math.round(sw*scale*dpr));canvas.height=Math.max(1,Math.round(sh*scale*dpr));
+  canvas.style.width=Math.round(sw*scale)+'px';canvas.style.height=Math.round(sh*scale)+'px';
+  var ctx=canvas.getContext('2d'),need=[];
+  function go(){
+    KZ.sketch(doc,p.index,ctx,{scale:scale*dpr,rotate:p.rot,images:imgCache,need:need});
+    if(withStamp&&p.stamp){var r=p.stamp.rect;ctx.drawImage(p.stamp.img.canvas,r.u*canvas.width,r.v*canvas.height,r.w*canvas.width,r.h*canvas.height)}
+  }
+  go();
+  if(need.length){var n2=need.slice();need.length=0;decodeImages(doc,n2).then(function(){need.length=0;go()})}
+  return {w:sw*scale,h:sh*scale};
+}
+
+// ---------- grid ----------
+var grid=$('grid'),dragId=null;
+function render(){
+  $('files').innerHTML='';
+  files.forEach(function(fi){
+    var c=document.createElement('span');c.className='chip';
+    c.innerHTML='<i style="background:'+fi.color+'"></i><em>'+esc(fi.name)+'</em><button aria-label="Remove '+esc(fi.name)+'">×</button>';
+    c.querySelector('button').onclick=function(){removeFile(fi)};$('files').appendChild(c);
+  });
+  grid.innerHTML='';
+  pages.forEach(function(p,k){
+    var card=document.createElement('div');card.className='card'+(p.sel?' sel':'');card.draggable=true;card.dataset.id=p.id;
+    card.innerHTML='<div class="thumb"><canvas></canvas><button class="tick" aria-label="Select page '+(k+1)+'" aria-pressed="'+p.sel+'">'+(p.sel?'✓':'')+'</button>'+(p.stamp?'<span class="pen">Signed</span>':'')+'</div>'+
+      '<div class="meta"><i style="background:'+p.file.color+'"></i><span>Page '+(k+1)+' · from '+esc(p.file.name.length>14?p.file.name.slice(0,12)+'…':p.file.name)+' p'+(p.index+1)+'</span></div>'+
+      '<div class="tools"><button data-a="l" aria-label="Move page '+(k+1)+' earlier">◀</button><button data-a="r" aria-label="Rotate page '+(k+1)+'">⟳</button><button data-a="x" aria-label="Remove page '+(k+1)+'">🗑</button><button data-a="n" aria-label="Move page '+(k+1)+' later">▶</button></div>';
+    var cv=card.querySelector('canvas');
+    card.querySelector('.thumb').addEventListener('click',function(){p.sel=!p.sel;render()});
+    card.querySelector('.tools').addEventListener('click',function(e){
+      var a=e.target.closest('button');if(!a)return;var i=pages.indexOf(p);
+      if(a.dataset.a==='l'&&i>0){pages.splice(i,1);pages.splice(i-1,0,p)}
+      else if(a.dataset.a==='n'&&i<pages.length-1){pages.splice(i,1);pages.splice(i+1,0,p)}
+      else if(a.dataset.a==='r'){p.rot=(p.rot+90)%360;if(p.stamp)p.stamp=null,toast('Signature removed from that page. Sign it again after rotating.')}
+      else if(a.dataset.a==='x'){pages.splice(i,1)}
+      render();
+    });
+    card.addEventListener('dragstart',function(e){dragId=p.id;card.classList.add('drag');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','')});
+    card.addEventListener('dragend',function(){card.classList.remove('drag');dragId=null});
+    card.addEventListener('dragover',function(e){if(dragId!==null)e.preventDefault()});
+    card.addEventListener('drop',function(e){if(dragId===null)return;e.preventDefault();e.stopPropagation();var from=pages.findIndex(function(q){return q.id===dragId}),to=pages.indexOf(p);if(from<0||from===to)return;var m=pages.splice(from,1)[0];pages.splice(to,0,m);render()});
+    grid.appendChild(card);
+    var th=card.querySelector('.thumb');
+    requestAnimationFrame(function(){drawPage(p,cv,th.clientWidth-10,th.clientHeight-10,true)});
+  });
+  var n=pages.length,s=pages.filter(function(p){return p.sel}).length;
+  $('empty').hidden=n>0;$('bar').hidden=n===0;
+  $('count').textContent=n+(n===1?' page':' pages')+(s?' · '+s+' selected':'');
+  $('selAll').textContent=s===n&&n?'Select none':'Select all';
+  $('delSel').disabled=!s;
+  $('saveAll').disabled=!n;
+  $('saveAll').textContent=s?'Save '+s+' selected':'Save PDF';
+}
+$('selAll').onclick=function(){var all=pages.every(function(p){return p.sel});pages.forEach(function(p){p.sel=!all});render()};
+$('delSel').onclick=function(){var s=pages.filter(function(p){return p.sel}).length;pages=pages.filter(function(p){return !p.sel});render();toast('Removed '+s+(s===1?' page.':' pages.'))};
+
+// ---------- signature pad ----------
+var pad=$('pad'),pctx,strokes=[],cur=null;
+function sizePad(){var r=pad.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);pad.width=Math.round(r.width*d);pad.height=Math.round(r.height*d);pctx=pad.getContext('2d');pctx.setTransform(d,0,0,d,0,0);redrawPad()}
+function redrawPad(){var r=pad.getBoundingClientRect();pctx.clearRect(0,0,r.width,r.height);pctx.strokeStyle=ink;pctx.lineCap='round';pctx.lineJoin='round';pctx.lineWidth=3.2;strokes.forEach(function(s){pctx.beginPath();s.forEach(function(q,i){i?pctx.lineTo(q[0],q[1]):pctx.moveTo(q[0],q[1])});if(s.length===1)pctx.lineTo(s[0][0]+.1,s[0][1]);pctx.stroke()})}
+function pt(e){var r=pad.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+pad.addEventListener('pointerdown',function(e){try{pad.setPointerCapture(e.pointerId)}catch(_){}cur=[pt(e)];strokes.push(cur);redrawPad()});
+pad.addEventListener('pointermove',function(e){if(!cur)return;cur.push(pt(e));redrawPad()});
+['pointerup','pointercancel'].forEach(function(t){pad.addEventListener(t,function(){cur=null})});
+$('inks').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;ink=b.dataset.c;[].forEach.call(this.children,function(x){x.classList.toggle('on',x===b)});redrawPad()});
+$('padClear').onclick=function(){strokes=[];redrawPad()};
+$('padCancel').onclick=function(){$('dSign').close()};
+$('padOk').onclick=function(){
+  if(!strokes.length){toast('Draw your signature first.',true);return}
+  var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;strokes.forEach(function(s){s.forEach(function(q){mnx=Math.min(mnx,q[0]);mny=Math.min(mny,q[1]);mxx=Math.max(mxx,q[0]);mxy=Math.max(mxy,q[1])})});
+  var pd=6,k=3,w=Math.ceil((mxx-mnx+pd*2)*k),h=Math.ceil((mxy-mny+pd*2)*k);
+  var c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d');x.scale(k,k);x.translate(pd-mnx,pd-mny);x.strokeStyle=ink;x.lineCap='round';x.lineJoin='round';x.lineWidth=3.2;
+  strokes.forEach(function(s){x.beginPath();s.forEach(function(q,i){i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});if(s.length===1)x.lineTo(s[0][0]+.1,s[0][1]);x.stroke()});
+  makeStampImg(c).then(function(img){sig=img;$('dSign').close();openPlace()});
+};
+function deflate(bytes){
+  if(typeof CompressionStream==='undefined')return Promise.resolve(null);
+  try{var s=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate'));return new Response(s).arrayBuffer().then(function(b){return new Uint8Array(b)},function(){return null})}catch(e){return Promise.resolve(null)}
+}
+function makeStampImg(c){
+  var d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,n=c.width*c.height,rgb=new Uint8Array(n*3),al=new Uint8Array(n);
+  for(var i=0;i<n;i++){rgb[i*3]=d[i*4];rgb[i*3+1]=d[i*4+1];rgb[i*3+2]=d[i*4+2];al[i]=d[i*4+3]}
+  return Promise.all([deflate(rgb),deflate(al)]).then(function(z){
+    var ok=z[0]&&z[1];return {w:c.width,h:c.height,rgb:ok?z[0]:rgb,alpha:ok?z[1]:al,flate:!!ok,canvas:c,url:c.toDataURL()};
+  });
+}
+$('sign').onclick=function(){
+  if(!pages.length)return;
+  var target=pages.filter(function(p){return p.sel});
+  if(target.length>1){toast('Select just one page to sign.',true);return}
+  placing=target[0]||pages[0];
+  if(sig){openPlace();return}
+  strokes=[];$('dSign').showModal();sizePad();
+};
+
+// ---------- placing ----------
+var stage=$('stage'),stamp=$('stamp'),box={x:0,y:0,w:0,h:0},dims={w:1,h:1};
+function openPlace(){
+  var p=placing;$('placeT').textContent='Place your signature on page '+(pages.indexOf(p)+1);
+  $('stampImg').src=sig.url;$('dPlace').showModal();
+  var wrap=stage.parentNode,maxW=wrap.clientWidth-24,maxH=Math.min(window.innerHeight*0.58,640);
+  dims=drawPage(p,$('big'),maxW,maxH,false);stage.style.width=dims.w+'px';stage.style.height=dims.h+'px';
+  var ar=sig.h/sig.w;
+  if(p.stamp){var r=p.stamp.rect;box={x:r.u*dims.w,y:r.v*dims.h,w:r.w*dims.w,h:r.h*dims.h}}
+  else{var w=dims.w*0.34;box={w:w,h:w*ar,x:dims.w*0.58,y:dims.h*0.82-w*ar}}
+  clampBox();placeBox();
+}
+function clampBox(){var ar=sig.h/sig.w;box.w=Math.max(30,Math.min(box.w,dims.w));box.h=box.w*ar;if(box.h>dims.h){box.h=dims.h;box.w=box.h/ar}box.x=Math.max(0,Math.min(box.x,dims.w-box.w));box.y=Math.max(0,Math.min(box.y,dims.h-box.h))}
+function placeBox(){stamp.style.left=box.x+'px';stamp.style.top=box.y+'px';stamp.style.width=box.w+'px';stamp.style.height=box.h+'px'}
+var mode=null,start=null;
+stamp.addEventListener('pointerdown',function(e){e.preventDefault();try{stamp.setPointerCapture(e.pointerId)}catch(_){}mode=e.target.id==='grip'?'size':'move';start={x:e.clientX,y:e.clientY,b:Object.assign({},box)}});
+stamp.addEventListener('pointermove',function(e){if(!mode)return;var dx=e.clientX-start.x,dy=e.clientY-start.y;if(mode==='move'){box.x=start.b.x+dx;box.y=start.b.y+dy}else{box.w=start.b.w+Math.max(dx,dy/(sig.h/sig.w))}clampBox();placeBox()});
+['pointerup','pointercancel'].forEach(function(t){stamp.addEventListener(t,function(){mode=null})});
+$('plOk').onclick=function(){placing.stamp={img:sig,rect:{u:box.x/dims.w,v:box.y/dims.h,w:box.w/dims.w,h:box.h/dims.h}};$('dPlace').close();render();toast('Signed page '+(pages.indexOf(placing)+1)+'. Tap Save PDF when ready.')};
+$('plCancel').onclick=function(){$('dPlace').close()};
+$('plRemove').onclick=function(){placing.stamp=null;$('dPlace').close();render()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){mode=null}});
+
+// ---------- save ----------
+$('saveAll').onclick=function(){
+  var use=pages.filter(function(p){return p.sel});if(!use.length)use=pages;if(!use.length)return;
+  var items=use.map(function(p){return {doc:p.file.doc,page:p.index,rotate:p.rot,stamps:p.stamp?[p.stamp]:[]}});
+  var out;try{out=KZ.build(items)}catch(e){toast('Could not make the PDF: one of the pages is damaged.',true);return}
+  var nm=($('name').value||'kaagaz.pdf').replace(/[\\/:*?"<>|]+/g,'-').trim();if(!/\.pdf$/i.test(nm))nm+='.pdf';
+  var blob=new Blob([out],{type:'application/pdf'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},60000);
+  toast('Saved '+nm+' ('+use.length+(use.length===1?' page, ':' pages, ')+(out.length>1048576?(out.length/1048576).toFixed(1)+' MB':Math.max(1,Math.round(out.length/1024))+' KB')+').');
+};
+window.addEventListener('resize',function(){clearTimeout(render.t);render.t=setTimeout(function(){if(pages.length)render()},250)});
+window.__kz={add:function(bufs){bufs.forEach(function(b,i){addFiles([new File([b],'test'+(i+1)+'.pdf',{type:'application/pdf'})])})},pages:function(){return pages},build:function(){return KZ.build(pages.map(function(p){return {doc:p.file.doc,page:p.index,rotate:p.rot,stamps:p.stamp?[p.stamp]:[]}}))}};
+render();
+})();
+</script>
+<style id="cg-style">
+#cg-btn,#cg-pop,#cg-pop *{box-sizing:border-box}
+#cg-btn{position:fixed;top:calc(18px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #14296b;border-radius:22px 22px 22px 6px;background:#ffc928;color:#14296b;font:800 16px/1 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;box-shadow:3px 3px 0 #0c1a47;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
+#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0c1a47}
+#cg-btn:focus-visible{outline:3px solid #1d3b8f;outline-offset:3px}
+#cg-pop{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.45);touch-action:pan-y}
+#cg-pop.on{display:grid}
+#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #14296b;border-radius:22px 22px 22px 6px;background:#ffffff;color:#14296b;font:500 16px/1.45 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;box-shadow:6px 6px 0 #0c1a47;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
+#cg-card h2{margin:0 44px 12px 0;font:800 21px/1.2 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;color:#14296b}
+#cg-card ol{margin:0;padding:0;list-style:none;counter-reset:cg}
+#cg-card li{counter-increment:cg;position:relative;padding:0 0 11px 38px;margin:0}
+#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#1d3b8f;color:#ffffff;font:800 14px/27px system-ui,sans-serif;text-align:center}
+#cg-x{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border:2px solid #14296b;border-radius:50%;background:transparent;color:#14296b;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
+#cg-x:focus-visible,#cg-ok:focus-visible{outline:3px solid #1d3b8f;outline-offset:2px}
+#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #14296b;border-radius:14px;background:#1d3b8f;color:#ffffff;font:800 17px/1 "Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;cursor:pointer}
+#cg-card small{display:block;margin-top:12px;font-size:12px;opacity:.7}
+@media (prefers-reduced-motion:reduce){#cg-btn{transition:none}}
+
+</style>
+<button id="cg-btn" type="button" aria-haspopup="dialog" aria-controls="cg-pop"><b style="font-size:19px;font-weight:900" aria-hidden="true">?</b>Guide</button>
+<div id="cg-pop" role="dialog" aria-modal="true" aria-labelledby="cg-h"><div id="cg-card">
+<button id="cg-x" type="button" aria-label="Close guide">✕</button>
+<h2 id="cg-h">How to use Kaagaz</h2><ol><li>Tap Choose PDFs and pick one or more files. Add more files any time to merge them.</li><li>Each page gets a card. Use the arrows to move it, the circle arrow to rotate it and the bin to remove it. On a computer you can also drag cards.</li><li>Tap a page to select it. Save with pages selected to keep only those pages, which is how you split a PDF.</li><li>To sign: select one page, tap Sign, draw with your finger, then drag the signature into place and pull the yellow dot to resize.</li><li>Tap Save PDF. The new file goes to your Downloads. Your files never leave your phone.</li></ol>
+<button id="cg-ok" type="button">Got it</button>
+<small>Made by Claude, an AI, from an Instagram comment.</small>
+</div></div>
+<script>(function(){var b=document.getElementById('cg-btn'),p=document.getElementById('cg-pop'),last=null;
+function stop(e){e.stopPropagation()}
+['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup'].forEach(function(t){b.addEventListener(t,stop);p.addEventListener(t,stop)});
+function open(){last=document.activeElement;try{}catch(e){}p.classList.add('on');document.getElementById('cg-ok').focus()}
+function shut(){p.classList.remove('on');if(last&&last.focus)try{last.focus()}catch(e){}else b.focus()}
+b.addEventListener('click',open);document.getElementById('cg-x').addEventListener('click',shut);document.getElementById('cg-ok').addEventListener('click',shut);
+p.addEventListener('click',function(e){if(e.target===p)shut()});
+p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();shut()}if(e.key==='Tab'){var f=p.querySelectorAll('button'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+})();</script>
+</body>
+</html>
