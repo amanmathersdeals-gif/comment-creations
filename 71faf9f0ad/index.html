@@ -117,4 +117,39 @@ function step(dt) { G.t += dt; if (G.on && !G.paused) { if (G.mode === 'cam' && 
       for (const m of G.list) { m.z -= v * dt; if (!m.done && m.z <= .95) { m.done = true; if (safe(m.kind, G.x, G.y)) { G.n++; passed(); } else { G.life--; G.hurt = 1; bonk(); } hud(); if (G.life <= 0) { end(); break; } } } while (G.list.length && G.list[0].z < .3) G.list.shift(); } } else if (!G.on) G.z += 2.5 * dt; G.hurt = Math.max(0, G.hurt - dt * 2.2); }
 function draw() { c.setTransform(D, 0, 0, D, 0, 0); const sh = calm ? 0 : G.hurt * .12; ex = G.x * .92 + Math.sin(G.t * 60) * sh; ey = -EYE + G.y * .85 + Math.cos(G.t * 47) * sh; if (!G.on) { ex = Math.sin(G.t * .6) * .25; ey = $('home').hidden ? -.1 : .28; } c.save(); c.translate(W / 2, H / 2); c.rotate(G.on && !calm ? G.x * .07 : 0); c.scale(1.08, 1.08); c.translate(-W / 2, -H / 2); tunnel(G.z); if (G.on || !$('over').hidden) for (let i = G.list.length; i--;) monster(G.list[i], G.t); else if (!$('home').hidden) monster({ kind: 'top', z: 2.7 + Math.sin(G.t) * .15, id: 0 }, G.t); c.restore(); if (G.hurt > 0) { c.fillStyle = `rgba(255,70,40,${G.hurt * .45})`; c.fillRect(0, 0, W, H); } }
 let was = 0; requestAnimationFrame(function f(t) { step(Math.min(.05, (t - was) / 1000 || 0)); was = t; draw(); requestAnimationFrame(f); });
-</script></body></html>
+</script><style id="cg-style">
+#cg-btn,#cg-pop,#cg-pop *{box-sizing:border-box}
+#cg-btn{position:fixed;top:calc(64px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #22102f;border-radius:22px 22px 22px 6px;background:#ffd84a;color:#22102f;font:800 16px/1 "Trebuchet MS","Segoe UI",system-ui,sans-serif;box-shadow:3px 3px 0 #ff4f93;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
+#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #ff4f93}
+#cg-btn:focus-visible{outline:3px solid #ffd84a;outline-offset:3px}
+#cg-pop{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.45);touch-action:pan-y}
+#cg-pop.on{display:grid}
+#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #22102f;border-radius:22px 22px 22px 6px;background:#22102f;color:#fff6e4;font:500 16px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;box-shadow:6px 6px 0 #ff4f93;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
+#cg-card h2{margin:0 44px 12px 0;font:800 21px/1.2 "Trebuchet MS","Segoe UI",system-ui,sans-serif;color:#fff6e4}
+#cg-card ol{margin:0;padding:0;list-style:none;counter-reset:cg}
+#cg-card li{counter-increment:cg;position:relative;padding:0 0 11px 38px;margin:0}
+#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#ffd84a;color:#22102f;font:800 14px/27px system-ui,sans-serif;text-align:center}
+#cg-x{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border:2px solid #fff6e4;border-radius:50%;background:transparent;color:#fff6e4;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
+#cg-x:focus-visible,#cg-ok:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #fff6e4;border-radius:14px;background:#ffd84a;color:#22102f;font:800 17px/1 "Trebuchet MS","Segoe UI",system-ui,sans-serif;cursor:pointer}
+#cg-card small{display:block;margin-top:12px;font-size:12px;opacity:.7}
+@media (prefers-reduced-motion:reduce){#cg-btn{transition:none}}
+
+</style>
+<button id="cg-btn" type="button" aria-haspopup="dialog" aria-controls="cg-pop"><b style="font-size:19px;font-weight:900" aria-hidden="true">?</b>Guide</button>
+<div id="cg-pop" role="dialog" aria-modal="true" aria-labelledby="cg-h"><div id="cg-card">
+<button id="cg-x" type="button" aria-label="Close guide">✕</button>
+<h2 id="cg-h">How to play Head Dodge</h2><ol><li>Choose Play with my head, or Play with my finger.</li><li>Head: sit somewhere bright, put your face in the yellow oval and hold still, then lean and duck to dodge.</li><li>Finger: drag your finger to dodge.</li><li>Miss a monster and you&#x27;re eaten. Tap Play again to retry.</li><li>The camera picture stays on your phone. It is never saved or sent.</li></ol>
+<button id="cg-ok" type="button">Got it</button>
+<small>Made by Claude, an AI, from an Instagram comment.</small>
+</div></div>
+<script>(function(){var b=document.getElementById('cg-btn'),p=document.getElementById('cg-pop'),last=null;
+function stop(e){e.stopPropagation()}
+['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup'].forEach(function(t){b.addEventListener(t,stop);p.addEventListener(t,stop)});
+function open(){last=document.activeElement;try{}catch(e){}p.classList.add('on');document.getElementById('cg-ok').focus()}
+function shut(){p.classList.remove('on');if(last&&last.focus)try{last.focus()}catch(e){}else b.focus()}
+b.addEventListener('click',open);document.getElementById('cg-x').addEventListener('click',shut);document.getElementById('cg-ok').addEventListener('click',shut);
+p.addEventListener('click',function(e){if(e.target===p)shut()});
+p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();shut()}if(e.key==='Tab'){var f=p.querySelectorAll('button'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+})();</script>
+</body></html>
