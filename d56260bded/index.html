@@ -273,19 +273,19 @@ window.__gp={g:function(){return g},play:play,menu:menu,shoot:function(a,p){shot
 </script>
 <style id="cg-style">
 #cg-btn,#cg-pop,#cg-pop *{box-sizing:border-box}
-#cg-btn{position:fixed;top:calc(16px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #070b1f;border-radius:22px 22px 22px 6px;background:#ffc94d;color:#1b1500;font:800 16px/1 "Trebuchet MS","Segoe UI",sans-serif;box-shadow:3px 3px 0 #121640;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
-#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #121640}
+#cg-btn{position:fixed;top:calc(16px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #070b1f;border-radius:22px 22px 22px 6px;background:#ffc94d;color:#1b1500;font:800 16px/1 "Trebuchet MS","Segoe UI",sans-serif;box-shadow:3px 3px 0 #000000;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
+#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #000000}
 #cg-btn:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
 #cg-pop{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.45);touch-action:pan-y}
 #cg-pop.on{display:grid}
-#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #070b1f;border-radius:22px 22px 22px 6px;background:#eef1ff;color:#eef1ff;font:500 16px/1.45 "Trebuchet MS","Segoe UI",sans-serif;box-shadow:6px 6px 0 #121640;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
+#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #070b1f;border-radius:22px 22px 22px 6px;background:#121640;color:#eef1ff;font:500 16px/1.45 "Trebuchet MS","Segoe UI",sans-serif;box-shadow:6px 6px 0 #000000;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
 #cg-card h2{margin:0 44px 12px 0;font:800 21px/1.2 "Trebuchet MS","Segoe UI",sans-serif;color:#eef1ff}
 #cg-card ol{margin:0;padding:0;list-style:none;counter-reset:cg}
 #cg-card li{counter-increment:cg;position:relative;padding:0 0 11px 38px;margin:0}
-#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#ffc94d;color:#eef1ff;font:800 14px/27px system-ui,sans-serif;text-align:center}
+#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#ffc94d;color:#121640;font:800 14px/27px system-ui,sans-serif;text-align:center}
 #cg-x{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border:2px solid #070b1f;border-radius:50%;background:transparent;color:#eef1ff;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
 #cg-x:focus-visible,#cg-ok:focus-visible{outline:3px solid #ffc94d;outline-offset:2px}
-#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #070b1f;border-radius:14px;background:#ffc94d;color:#eef1ff;font:800 17px/1 "Trebuchet MS","Segoe UI",sans-serif;cursor:pointer}
+#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #070b1f;border-radius:14px;background:#ffc94d;color:#121640;font:800 17px/1 "Trebuchet MS","Segoe UI",sans-serif;cursor:pointer}
 #cg-card small{display:block;margin-top:12px;font-size:12px;opacity:.7}
 @media (prefers-reduced-motion:reduce){#cg-btn{transition:none}}
 
