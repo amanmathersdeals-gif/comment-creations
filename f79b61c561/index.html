@@ -55,4 +55,39 @@ function draw(n){const u=calm?1:Math.max(0,n-t0)/650,i=Math.floor(u),[m,a]=F[i%F
 $('bd').setAttribute('d','M'+p.slice(2,10));$('ar').setAttribute('d','M'+[p[2],p[3],...p.slice(10)]);if(m!=cur){cur=m;[...$('mv').children].forEach(l=>l.className=l.dataset.m==m?'on':'')}requestAnimationFrame(draw)}
 document.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k,i=+b.dataset.i;if(k=='m')show(i);else if(k=='x')flip(false);else{S[k]=i;render()}};
 $('opt').innerHTML=chips('g',['Fat loss','Muscle','Fit raho'])+chips('v',['Veg','Egg','Non-veg']);$('days').innerHTML=chips('d',DN.map(x=>x.slice(0,3)));render();requestAnimationFrame(draw);
-</script></body></html>
+</script><style id="cg-style">
+#cg-btn,#cg-pop,#cg-pop *{box-sizing:border-box}
+#cg-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:2147483000;width:auto;height:42px;padding:0 13px 0 11px;white-space:nowrap;gap:6px;margin:0;border:2.5px solid #2A1033;border-radius:22px 22px 22px 6px;background:#FFC21A;color:#2A1033;font:800 16px/1 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:3px 3px 0 #D81E5B;cursor:pointer;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .12s}
+#cg-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #D81E5B}
+#cg-btn:focus-visible{outline:3px solid #00745A;outline-offset:3px}
+#cg-pop{position:fixed;inset:0;z-index:2147483001;display:none;place-items:center;padding:18px;background:rgba(0,0,0,.45);touch-action:pan-y}
+#cg-pop.on{display:grid}
+#cg-card{position:relative;width:min(420px,100%);max-height:calc(100% - 20px);overflow:auto;padding:22px 20px 18px;border:2.5px solid #2A1033;border-radius:22px 22px 22px 6px;background:#FFF8E7;color:#2A1033;font:500 16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:6px 6px 0 #D81E5B;text-align:left;text-transform:none;letter-spacing:normal;font-style:normal}
+#cg-card h2{margin:0 44px 12px 0;font:800 21px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;color:#2A1033}
+#cg-card ol{margin:0;padding:0;list-style:none;counter-reset:cg}
+#cg-card li{counter-increment:cg;position:relative;padding:0 0 11px 38px;margin:0}
+#cg-card li::before{content:counter(cg);position:absolute;left:0;top:-1px;width:27px;height:27px;border-radius:50%;background:#00745A;color:#FFF8E7;font:800 14px/27px system-ui,sans-serif;text-align:center}
+#cg-x{position:absolute;top:12px;right:12px;width:36px;height:36px;margin:0;padding:0;border:2px solid #2A1033;border-radius:50%;background:transparent;color:#2A1033;font:700 18px/1 system-ui,sans-serif;cursor:pointer}
+#cg-x:focus-visible,#cg-ok:focus-visible{outline:3px solid #00745A;outline-offset:2px}
+#cg-ok{display:block;width:100%;margin:8px 0 0;padding:12px;border:2.5px solid #2A1033;border-radius:14px;background:#00745A;color:#FFF8E7;font:800 17px/1 system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer}
+#cg-card small{display:block;margin-top:12px;font-size:12px;opacity:.7}
+@media (prefers-reduced-motion:reduce){#cg-btn{transition:none}}
+h1{padding-right:100px}
+</style>
+<button id="cg-btn" type="button" aria-haspopup="dialog" aria-controls="cg-pop"><b style="font-size:19px;font-weight:900" aria-hidden="true">?</b>Guide</button>
+<div id="cg-pop" role="dialog" aria-modal="true" aria-labelledby="cg-h"><div id="cg-card">
+<button id="cg-x" type="button" aria-label="Close guide">✕</button>
+<h2 id="cg-h">How to use Desi Fit Week</h2><ol><li>Pick your goal at the top: Fat loss, Muscle or Fit raho.</li><li>Choose Veg, Egg or Non-veg for the meals.</li><li>Tap a day (Som to Rav) to see that day&#x27;s workout and three meals.</li><li>Tap Recipe on any meal for how to cook it.</li></ol>
+<button id="cg-ok" type="button">Got it</button>
+<small>Made by Claude, an AI, from an Instagram comment.</small>
+</div></div>
+<script>(function(){var b=document.getElementById('cg-btn'),p=document.getElementById('cg-pop'),last=null;
+function stop(e){e.stopPropagation()}
+['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup','click','keydown','keyup'].forEach(function(t){b.addEventListener(t,stop);p.addEventListener(t,stop)});
+function open(){last=document.activeElement;try{}catch(e){}p.classList.add('on');document.getElementById('cg-ok').focus()}
+function shut(){p.classList.remove('on');if(last&&last.focus)try{last.focus()}catch(e){}else b.focus()}
+b.addEventListener('click',open);document.getElementById('cg-x').addEventListener('click',shut);document.getElementById('cg-ok').addEventListener('click',shut);
+p.addEventListener('click',function(e){if(e.target===p)shut()});
+p.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();shut()}if(e.key==='Tab'){var f=p.querySelectorAll('button'),a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+})();</script>
+</body></html>
